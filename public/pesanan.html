@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pesanan Saya — Batter & Co.</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-inner">
+            <a href="index.html" class="brand">Batter <span>& Co.</span></a>
+            <nav class="nav-links">
+                <a href="index.html" class="nav-link">Katalog</a>
+                <div id="navAuthArea" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;"></div>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <h2 style="margin-bottom:1.25rem;">Riwayat Pesanan Saya</h2>
+        <div id="ordersContainer">
+            <div class="card empty-state">Memuat riwayat pesanan...</div>
+        </div>
+    </main>
+
+    <!-- Modal Form Ulasan Produk -->
+    <div id="reviewModal" class="modal-backdrop" onclick="if(event.target===this) this.classList.remove('open')">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Beri Ulasan Produk</h3>
+                <button type="button" class="modal-close" onclick="document.getElementById('reviewModal').classList.remove('open')">×</button>
+            </div>
+            <form onsubmit="StoreApp.submitReview(event)">
+                <input type="hidden" id="revPesananId">
+                <input type="hidden" id="revProdukId">
+                <p style="margin-bottom:1rem;">Menu: <strong id="revProductName"></strong></p>
+
+                <div class="form-group">
+                    <label for="revRating">Rating (1 - 5 Bintang)</label>
+                    <select id="revRating" class="form-control" required>
+                        <option value="5">★★★★★ (5 - Sangat Enak)</option>
+                        <option value="4">★★★★☆ (4 - Enak)</option>
+                        <option value="3">★★★☆☆ (3 - Cukup)</option>
+                        <option value="2">★★☆☆☆ (2 - Kurang)</option>
+                        <option value="1">★☆☆☆☆ (1 - Mengecewakan)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="revKomentar">Komentar Ulasan (Opsional)</label>
+                    <textarea id="revKomentar" class="form-control" rows="3" placeholder="Ceritakan pengalaman rasa, tekstur, atau penyajian menu ini..."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Kirim Ulasan</button>
+            </form>
+        </div>
+    </div>
+
+    <footer class="footer">© 2026 Batter & Co. Bakery & Patisserie</footer>
+
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/store.js"></script>
+</body>
+</html>

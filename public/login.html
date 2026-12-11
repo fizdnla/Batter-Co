@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk & Daftar — Batter & Co.</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        .auth-wrap {
+            max-width: 440px;
+            margin: 2.5rem auto;
+            width: 100%;
+        }
+        .auth-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
+            background: var(--bg-muted);
+            padding: 0.35rem;
+            border-radius: 10px;
+        }
+        .auth-tab-btn {
+            padding: 0.55rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            background: transparent;
+            color: var(--text-secondary);
+        }
+        .auth-tab-btn.active {
+            background: var(--bg-card);
+            color: var(--accent);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+        }
+        .demo-box {
+            margin-top: 1.25rem;
+            padding-top: 1rem;
+            border-top: 1px dashed var(--border);
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+        }
+        .demo-chips {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+            margin-top: 0.45rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-inner">
+            <a href="index.html" class="brand">Batter <span>& Co.</span></a>
+            <nav class="nav-links">
+                <a href="index.html" class="nav-link">Kembali ke Katalog</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="auth-wrap card">
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab-btn active" id="tabLogin" onclick="switchAuthTab('login')">Masuk</button>
+                <button type="button" class="auth-tab-btn" id="tabRegister" onclick="switchAuthTab('register')">Daftar Pelanggan</button>
+            </div>
+
+            <!-- Form Login -->
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="loginEmail">Email</label>
+                    <input type="email" id="loginEmail" class="form-control" required placeholder="nama@email.com">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" class="form-control" required placeholder="Masukkan password">
+                </div>
+                <button type="submit" id="btnLoginSubmit" class="btn btn-primary btn-block">Masuk ke Akun</button>
+
+                <div class="demo-box">
+                    <strong>Isi Cepat Akun Uji Coba (Password: password123):</strong>
+                    <div class="demo-chips">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="fillDemo('admin@batterenko.com')">Admin</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="fillDemo('kasir@batterenko.com')">Kasir POS</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="fillDemo('budi@gmail.com')">Pelanggan</button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Form Registrasi -->
+            <form id="registerForm" style="display:none;">
+                <div class="form-group">
+                    <label for="regNama">Nama Lengkap</label>
+                    <input type="text" id="regNama" class="form-control" required placeholder="Nama lengkap Anda">
+                </div>
+                <div class="form-group">
+                    <label for="regEmail">Email</label>
+                    <input type="email" id="regEmail" class="form-control" required placeholder="nama@email.com">
+                </div>
+                <div class="form-group">
+                    <label for="regPassword">Password (Minimal 6 karakter)</label>
+                    <input type="password" id="regPassword" class="form-control" minlength="6" required placeholder="Buat password">
+                </div>
+                <div class="form-group">
+                    <label for="regTelp">No. Telepon / WhatsApp</label>
+                    <input type="text" id="regTelp" class="form-control" placeholder="0812xxxxxxxx">
+                </div>
+                <div class="form-group">
+                    <label for="regAlamat">Alamat Utama (Opsional)</label>
+                    <textarea id="regAlamat" class="form-control" rows="2" placeholder="Alamat pengiriman di Padang"></textarea>
+                </div>
+                <button type="submit" id="btnRegSubmit" class="btn btn-primary btn-block">Daftar Sekarang</button>
+            </form>
+        </div>
+    </main>
+
+    <footer class="footer">© 2026 Batter & Co. Bakery & Patisserie</footer>
+
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script>
+        function switchAuthTab(mode) {
+            const isLogin = mode === 'login';
+            document.getElementById('tabLogin').classList.toggle('active', isLogin);
+            document.getElementById('tabRegister').classList.toggle('active', !isLogin);
+            document.getElementById('loginForm').style.display = isLogin ? 'block' : 'none';
+            document.getElementById('registerForm').style.display = isLogin ? 'none' : 'block';
+        }
+
+        function fillDemo(email) {
+            document.getElementById('loginEmail').value = email;
+            document.getElementById('loginPassword').value = 'password123';
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await Auth.init();
+            if (user) {
+                Auth.redirectByRole(user.role);
+                return;
+            }
+
+            document.getElementById('loginForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('btnLoginSubmit');
+                btn.disabled = true;
+                try {
+                    const res = await apiRequest('/auth/login.php', {
+                        method: 'POST',
+                        body: {
+                            email: document.getElementById('loginEmail').value.trim(),
+                            password: document.getElementById('loginPassword').value,
+                        },
+                    });
+                    showToast('Login berhasil! Mengalihkan...', 'success');
+                    setTimeout(() => Auth.redirectByRole(res.data.user.role), 500);
+                } catch (err) {
+                    showToast(err.message, 'error');
+                    btn.disabled = false;
+                }
+            });
+
+            document.getElementById('registerForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('btnRegSubmit');
+                btn.disabled = true;
+                try {
+                    const res = await apiRequest('/auth/register.php', {
+                        method: 'POST',
+                        body: {
+                            nama: document.getElementById('regNama').value.trim(),
+                            email: document.getElementById('regEmail').value.trim(),
+                            password: document.getElementById('regPassword').value,
+                            no_telp: document.getElementById('regTelp').value.trim(),
+                            alamat_default: document.getElementById('regAlamat').value.trim(),
+                        },
+                    });
+                    showToast('Registrasi berhasil!', 'success');
+                    setTimeout(() => Auth.redirectByRole(res.data.user.role), 500);
+                } catch (err) {
+                    showToast(err.message, 'error');
+                    btn.disabled = false;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

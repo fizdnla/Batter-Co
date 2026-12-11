@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kasir POS — Batter & Co.</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/pos.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-inner">
+            <a href="kasir.html" class="brand">Batter <span>& Co.</span> <small style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">POS Kasir</small></a>
+            <nav class="nav-links">
+                <a href="../index.html" class="nav-link">Lihat Toko</a>
+                <div id="navAuthArea" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;"></div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="pos-wrapper">
+        <!-- Panel Kiri: Katalog Cepat Kasir -->
+        <section class="pos-catalog">
+            <div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+                <div class="category-pills" id="posCategoryPills"></div>
+                <input type="search" id="posSearchInput" class="form-control" style="width:230px;" placeholder="Cari menu cepat...">
+            </div>
+
+            <div id="posProductGrid" class="pos-grid"></div>
+        </section>
+
+        <!-- Panel Kanan: Keranjang & Pembayaran -->
+        <aside class="pos-sidebar">
+            <div class="pos-sidebar-header">
+                <h3>Pesanan Walk-In</h3>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="PosApp.clearCart()">Reset</button>
+            </div>
+
+            <div id="posCartList" class="pos-cart-list"></div>
+
+            <div class="pos-checkout-panel">
+                <div class="form-group" style="margin-bottom:0;">
+                    <label style="font-size:0.8rem;">Metode Pembayaran</label>
+                    <div class="payment-methods">
+                        <button type="button" class="pay-method-btn active" data-method="cash">CASH</button>
+                        <button type="button" class="pay-method-btn" data-method="qris_toko">QRIS</button>
+                        <button type="button" class="pay-method-btn" data-method="transfer">TRANSFER</button>
+                    </div>
+                </div>
+
+                <div id="cashCalculatorBox">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;align-items:center;">
+                        <div>
+                            <label for="posCashReceived" style="font-size:0.78rem;font-weight:600;">Uang Diterima (Rp)</label>
+                            <input type="number" id="posCashReceived" class="form-control" style="padding:0.4rem 0.6rem;" min="0" step="1000" placeholder="0">
+                        </div>
+                        <div style="text-align:right;">
+                            <small style="color:var(--text-secondary);display:block;">Kembalian</small>
+                            <strong id="posChangeText" style="font-size:1rem;">Rp 0</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <input type="text" id="posOrderNote" class="form-control" style="padding:0.45rem 0.65rem;font-size:0.85rem;" placeholder="Catatan pesanan / nama tamu (opsional)">
+
+                <div class="pos-total-row">
+                    <span>Total</span>
+                    <span id="posTotalText" style="color:var(--accent);">Rp 0</span>
+                </div>
+
+                <button type="button" id="btnSubmitPos" class="btn btn-primary btn-block" disabled onclick="PosApp.submitTransaction()">
+                    Selesaikan & Cetak Struk
+                </button>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Modal Struk Pembayaran -->
+    <div id="receiptModal" class="modal-backdrop" onclick="if(event.target===this) this.classList.remove('open')">
+        <div class="modal-box" style="max-width:400px;">
+            <div class="modal-header no-print">
+                <h3>Struk Transaksi</h3>
+                <button type="button" class="modal-close" onclick="document.getElementById('receiptModal').classList.remove('open')">×</button>
+            </div>
+            <div id="receiptBody"></div>
+            <div class="no-print" style="display:flex;gap:0.6rem;margin-top:1rem;">
+                <button type="button" class="btn btn-primary" style="flex:1;" onclick="window.print()">Cetak Struk</button>
+                <button type="button" class="btn btn-secondary" onclick="document.getElementById('receiptModal').classList.remove('open')">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/pos.js"></script>
+</body>
+</html>

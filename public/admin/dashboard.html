@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin — Batter & Co.</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/admin.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-inner">
+            <a href="dashboard.html" class="brand">Batter <span>& Co.</span> <small style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">Admin</small></a>
+            <nav class="nav-links">
+                <a href="../index.html" class="nav-link">Lihat Toko</a>
+                <div id="navAuthArea" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;"></div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="admin-layout">
+        <aside class="admin-sidebar">
+            <div class="admin-sidebar-title">Menu Utama</div>
+            <a href="dashboard.html" class="admin-nav-item active">Dashboard & Pesanan</a>
+            <a href="produk.html" class="admin-nav-item">Kategori & Produk</a>
+            <a href="stok.html" class="admin-nav-item">Manajemen Stok</a>
+            <a href="laporan.html" class="admin-nav-item">Laporan Penjualan</a>
+            <div class="admin-sidebar-title">Operasional</div>
+            <a href="../pos/kasir.html" class="admin-nav-item">Buka Kasir POS</a>
+        </aside>
+
+        <main class="admin-content">
+            <div class="page-header">
+                <div>
+                    <h2>Ringkasan Operasional Toko</h2>
+                    <p style="color:var(--text-secondary);font-size:0.9rem;">Pantau omzet, stok menipis, dan proses pesanan masuk.</p>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="DashboardAdmin.loadAll()">Muat Ulang Data</button>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Omzet Lunas Hari Ini</div>
+                    <div class="stat-value" id="statOmzetHariIni" style="color:var(--accent);">Rp 0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Omzet Lunas</div>
+                    <div class="stat-value" id="statTotalOmzet">Rp 0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Pesanan Aktif</div>
+                    <div class="stat-value" id="statPesananAktif">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Menu Stok Menipis (≤ 5)</div>
+                    <div class="stat-value" id="statStokMenipis" style="color:var(--danger);">0</div>
+                </div>
+            </div>
+
+            <!-- Peringatan Stok Menipis -->
+            <div class="card" style="margin-bottom:1.5rem;" id="lowStockCard">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;flex-wrap:wrap;gap:0.5rem;">
+                    <h3>Peringatan Stok Menipis (Ready Stock)</h3>
+                    <a href="stok.html" class="btn btn-outline btn-sm">Tambah Stok di Manajemen Stok</a>
+                </div>
+                <div class="table-wrap" style="box-shadow:none;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama Menu</th>
+                                <th>Kategori</th>
+                                <th>Sisa Stok</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lowStockBody">
+                            <tr><td colspan="4">Memuat data stok...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Daftar & Kontrol Status Pesanan -->
+            <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.75rem;">
+                    <h3>Daftar Pesanan Masuk</h3>
+                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                        <select id="filterJenis" class="form-control" style="width:auto;" onchange="DashboardAdmin.loadOrders()">
+                            <option value="">Semua Channel</option>
+                            <option value="online">Online (Web)</option>
+                            <option value="offline">POS Offline</option>
+                        </select>
+                        <select id="filterStatus" class="form-control" style="width:auto;" onchange="DashboardAdmin.loadOrders()">
+                            <option value="">Semua Status</option>
+                            <option value="menunggu_pembayaran">Menunggu Pembayaran</option>
+                            <option value="diproses">Diproses</option>
+                            <option value="dikirim">Dikirim</option>
+                            <option value="selesai">Selesai</option>
+                            <option value="dibatalkan">Dibatalkan</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-wrap" style="box-shadow:none;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Invoice & Waktu</th>
+                                <th>Pelanggan / Channel</th>
+                                <th>Rincian Item</th>
+                                <th>Total & Bayar</th>
+                                <th>Status</th>
+                                <th>Aksi Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTableBody">
+                            <tr><td colspan="6">Memuat daftar pesanan...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script>
+        const DashboardAdmin = {
+            getTodayYMD() {
+                const now = new Date();
+                const y = now.getFullYear();
+                const m = String(now.getMonth() + 1).padStart(2, '0');
+                const d = String(now.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            },
+
+            async init() {
+                const user = await Auth.init({ requireRoles: 'admin' });
+                if (!user) return;
+                await this.loadAll();
+            },
+
+            async loadAll() {
+                await Promise.all([this.loadProductsStats(), this.loadOrders()]);
+            },
+
+            async loadProductsStats() {
+                try {
+                    const res = await apiRequest('/produk/index.php');
+                    const products = res.data || [];
+                    const lowStock = products.filter(
+                        (p) => p.tipe === 'ready_stock' && Number(p.stok_ready) <= 5
+                    );
+
+                    document.getElementById('statStokMenipis').textContent = lowStock.length;
+
+                    const tbody = document.getElementById('lowStockBody');
+                    if (lowStock.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--success);">Semua produk ready stock dalam kondisi aman (> 5 pcs).</td></tr>`;
+                        return;
+                    }
+
+                    tbody.innerHTML = lowStock
+                        .map(
+                            (p) => `
+                        <tr>
+                            <td><strong>${escapeHtml(p.nama_produk)}</strong></td>
+                            <td>${escapeHtml(p.nama_kategori)}</td>
+                            <td><strong>${p.stok_ready}</strong></td>
+                            <td><span class="badge ${Number(p.stok_ready) === 0 ? 'badge-cancel' : 'badge-pending'}">${Number(p.stok_ready) === 0 ? 'Habis' : 'Menipis'}</span></td>
+                        </tr>`
+                        )
+                        .join('');
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            },
+
+            async loadOrders() {
+                const jenis = document.getElementById('filterJenis').value;
+                const status = document.getElementById('filterStatus').value;
+                const tbody = document.getElementById('ordersTableBody');
+
+                try {
+                    // Ambil semua pesanan dulu untuk statistik KPI akurat
+                    const allRes = await apiRequest('/pesanan/index.php');
+                    const allOrders = allRes.data || [];
+                    const today = this.getTodayYMD();
+
+                    let omzetToday = 0;
+                    let omzetTotal = 0;
+                    let activeCount = 0;
+
+                    allOrders.forEach((o) => {
+                        if (o.status_bayar === 'settlement' && o.status_pesanan !== 'dibatalkan') {
+                            omzetTotal += Number(o.total_harga);
+                            if ((o.tgl_pesanan || '').startsWith(today)) {
+                                omzetToday += Number(o.total_harga);
+                            }
+                        }
+                        if (['menunggu_pembayaran', 'diproses', 'dikirim'].includes(o.status_pesanan)) {
+                            activeCount++;
+                        }
+                    });
+
+                    document.getElementById('statOmzetHariIni').textContent = formatRupiah(omzetToday);
+                    document.getElementById('statTotalOmzet').textContent = formatRupiah(omzetTotal);
+                    document.getElementById('statPesananAktif').textContent = activeCount;
+
+                    // Terapkan filter tabel
+                    const filtered = allOrders.filter((o) => {
+                        const matchJenis = !jenis || o.jenis_pesanan === jenis;
+                        const matchStatus = !status || o.status_pesanan === status;
+                        return matchJenis && matchStatus;
+                    });
+
+                    if (filtered.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-secondary);">Tidak ada data pesanan sesuai filter.</td></tr>`;
+                        return;
+                    }
+
+                    const badgeMap = {
+                        menunggu_pembayaran: ['badge-pending', 'Menunggu Bayar'],
+                        diproses: ['badge-process', 'Diproses'],
+                        dikirim: ['badge-process', 'Dikirim'],
+                        selesai: ['badge-done', 'Selesai'],
+                        dibatalkan: ['badge-cancel', 'Dibatalkan'],
+                    };
+
+                    tbody.innerHTML = filtered
+                        .map((o) => {
+                            const [bCls, bLabel] = badgeMap[o.status_pesanan] || ['badge-pending', o.status_pesanan];
+                            const itemSummary = (o.items || [])
+                                .map((it) => `${escapeHtml(it.nama_produk)} (${it.qty}x)`)
+                                .join(', ');
+
+                            const actionSelect =
+                                o.status_pesanan === 'dibatalkan' || o.status_pesanan === 'selesai'
+                                    ? `<small style="color:var(--text-secondary);">Final</small>`
+                                    : `
+                                    <select class="form-control" style="padding:0.35rem 0.5rem;font-size:0.82rem;width:auto;" onchange="DashboardAdmin.changeStatus(${o.id}, this.value)">
+                                        <option value="">Ubah Status...</option>
+                                        <option value="diproses">Diproses (Lunas)</option>
+                                        <option value="dikirim">Dikirim</option>
+                                        <option value="selesai">Selesai</option>
+                                        <option value="dibatalkan">Batalkan</option>
+                                    </select>`;
+
+                            return `
+                            <tr>
+                                <td>
+                                    <strong>${escapeHtml(o.no_invoice)}</strong><br>
+                                    <small style="color:var(--text-secondary);">${formatTanggal(o.tgl_pesanan)}</small>
+                                </td>
+                                <td>
+                                    <strong>${escapeHtml(o.nama_pelanggan)}</strong><br>
+                                    <span class="badge ${o.jenis_pesanan === 'offline' ? 'badge-po' : 'badge-ready'}">${o.jenis_pesanan.toUpperCase()}</span>
+                                </td>
+                                <td style="max-width:250px;">
+                                    <div style="font-size:0.85rem;">${itemSummary}</div>
+                                    ${o.catatan_pesanan ? `<small style="color:var(--accent);">Catatan: ${escapeHtml(o.catatan_pesanan)}</small>` : ''}
+                                </td>
+                                <td>
+                                    <strong>${formatRupiah(o.total_harga)}</strong><br>
+                                    <small style="color:var(--text-secondary);">${(o.payment_type || '-').toUpperCase()} (${o.status_bayar || '-'})</small>
+                                </td>
+                                <td><span class="badge ${bCls}">${bLabel}</span></td>
+                                <td>${actionSelect}</td>
+                            </tr>`;
+                        })
+                        .join('');
+                } catch (err) {
+                    tbody.innerHTML = `<tr><td colspan="6">${escapeHtml(err.message)}</td></tr>`;
+                }
+            },
+
+            async changeStatus(pesananId, statusBaru) {
+                if (!statusBaru) return;
+                if (statusBaru === 'dibatalkan' && !confirm('Batalkan pesanan ini? Stok ready_stock akan otomatis dikembalikan.')) {
+                    await this.loadOrders();
+                    return;
+                }
+
+                try {
+                    const res = await apiRequest('/pesanan/status.php', {
+                        method: 'POST',
+                        body: { pesanan_id: pesananId, status_pesanan: statusBaru },
+                    });
+                    showToast(res.message, 'success');
+                    await this.loadAll();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                    await this.loadOrders();
+                }
+            },
+        };
+
+        document.addEventListener('DOMContentLoaded', () => DashboardAdmin.init());
+    </script>
+</body>
+</html>

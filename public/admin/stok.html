@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen Stok — Batter & Co.</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/admin.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-inner">
+            <a href="dashboard.html" class="brand">Batter <span>& Co.</span> <small style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">Admin</small></a>
+            <nav class="nav-links">
+                <a href="../index.html" class="nav-link">Lihat Toko</a>
+                <div id="navAuthArea" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;"></div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="admin-layout">
+        <aside class="admin-sidebar">
+            <div class="admin-sidebar-title">Menu Utama</div>
+            <a href="dashboard.html" class="admin-nav-item">Dashboard & Pesanan</a>
+            <a href="produk.html" class="admin-nav-item">Kategori & Produk</a>
+            <a href="stok.html" class="admin-nav-item active">Manajemen Stok</a>
+            <a href="laporan.html" class="admin-nav-item">Laporan Penjualan</a>
+            <div class="admin-sidebar-title">Operasional</div>
+            <a href="../pos/kasir.html" class="admin-nav-item">Buka Kasir POS</a>
+        </aside>
+
+        <main class="admin-content">
+            <div class="page-header">
+                <div>
+                    <h2>Manajemen Stok & Log Inventaris</h2>
+                    <p style="color:var(--text-secondary);font-size:0.9rem;">Catat produksi harian masuk atau penyesuaian stok keluar untuk produk Ready Stock.</p>
+                </div>
+            </div>
+
+            <!-- Form Mutasi Stok -->
+            <div class="card" style="margin-bottom:1.5rem;">
+                <h3 style="margin-bottom:1rem;">Catat Mutasi Stok Baru</h3>
+                <form onsubmit="StockAdmin.submitMutation(event)" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:0.85rem;align-items:end;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label for="mutProduk">Pilih Produk (Ready Stock)</label>
+                        <select id="mutProduk" class="form-control" required></select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label for="mutTipe">Jenis Mutasi</label>
+                        <select id="mutTipe" class="form-control" required>
+                            <option value="masuk">Stok Masuk (+ Produksi / Restock)</option>
+                            <option value="keluar">Stok Keluar (- Rusak / Kedaluwarsa)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label for="mutQty">Jumlah (Qty)</label>
+                        <input type="number" id="mutQty" class="form-control" min="1" value="10" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label for="mutKet">Keterangan</label>
+                        <input type="text" id="mutKet" class="form-control" placeholder="Contoh: Produksi batch pagi">
+                    </div>
+                    <button type="submit" id="btnMutSubmit" class="btn btn-primary">Simpan Mutasi</button>
+                </form>
+            </div>
+
+            <!-- Riwayat Log Pergerakan Stok -->
+            <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.75rem;">
+                    <h3>Riwayat Log Pergerakan Stok</h3>
+                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                        <select id="filterLogProduk" class="form-control" style="width:auto;" onchange="StockAdmin.loadLogs()">
+                            <option value="">Semua Produk</option>
+                        </select>
+                        <select id="filterLogTipe" class="form-control" style="width:auto;" onchange="StockAdmin.loadLogs()">
+                            <option value="">Masuk & Keluar</option>
+                            <option value="masuk">Stok Masuk</option>
+                            <option value="keluar">Stok Keluar</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-wrap" style="box-shadow:none;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Waktu Log</th>
+                                <th>Nama Produk</th>
+                                <th>Tipe</th>
+                                <th>Jumlah</th>
+                                <th>Keterangan</th>
+                                <th>Dicatat Oleh</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stockLogBody">
+                            <tr><td colspan="6">Memuat riwayat stok...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script>
+        const StockAdmin = {
+            async init() {
+                const user = await Auth.init({ requireRoles: 'admin' });
+                if (!user) return;
+                await this.loadReadyProducts();
+                await this.loadLogs();
+            },
+
+            async loadReadyProducts() {
+                try {
+                    const res = await apiRequest('/produk/index.php?tipe=ready_stock');
+                    const list = res.data || [];
+
+                    const mutSelect = document.getElementById('mutProduk');
+                    const filterSelect = document.getElementById('filterLogProduk');
+
+                    mutSelect.innerHTML = list
+                        .map((p) => `<option value="${p.id}">${escapeHtml(p.nama_produk)} (Stok: ${p.stok_ready})</option>`)
+                        .join('');
+
+                    filterSelect.innerHTML =
+                        `<option value="">Semua Produk</option>` +
+                        list.map((p) => `<option value="${p.id}">${escapeHtml(p.nama_produk)}</option>`).join('');
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            },
+
+            async submitMutation(e) {
+                e.preventDefault();
+                const btn = document.getElementById('btnMutSubmit');
+                btn.disabled = true;
+
+                try {
+                    const res = await apiRequest('/stok/mutasi.php', {
+                        method: 'POST',
+                        body: {
+                            produk_id: Number(document.getElementById('mutProduk').value),
+                            tipe_pergerakan: document.getElementById('mutTipe').value,
+                            qty: Number(document.getElementById('mutQty').value),
+                            keterangan: document.getElementById('mutKet').value.trim(),
+                        },
+                    });
+
+                    showToast(`${res.message} (Stok baru: ${res.data.stok_ready})`, 'success');
+                    document.getElementById('mutKet').value = '';
+                    await this.loadReadyProducts();
+                    await this.loadLogs();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                } finally {
+                    btn.disabled = false;
+                }
+            },
+
+            async loadLogs() {
+                const produkId = document.getElementById('filterLogProduk').value;
+                const tipe = document.getElementById('filterLogTipe').value;
+                const tbody = document.getElementById('stockLogBody');
+
+                try {
+                    const params = new URLSearchParams();
+                    if (produkId) params.set('produk_id', produkId);
+                    if (tipe) params.set('tipe_pergerakan', tipe);
+
+                    const res = await apiRequest(`/stok/log.php?${params.toString()}`);
+                    const logs = res.data || [];
+
+                    if (logs.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Belum ada catatan mutasi stok.</td></tr>`;
+                        return;
+                    }
+
+                    tbody.innerHTML = logs
+                        .map(
+                            (l) => `
+                        <tr>
+                            <td>${formatTanggal(l.tgl_log)}</td>
+                            <td><strong>${escapeHtml(l.nama_produk)}</strong></td>
+                            <td>
+                                <span class="badge ${l.tipe_pergerakan === 'masuk' ? 'badge-ready' : 'badge-cancel'}">
+                                    ${l.tipe_pergerakan === 'masuk' ? 'MASUK (+)' : 'KELUAR (-)'}
+                                </span>
+                            </td>
+                            <td><strong>${l.qty}</strong></td>
+                            <td>${escapeHtml(l.keterangan || '-')}</td>
+                            <td>${escapeHtml(l.nama_karyawan)}</td>
+                        </tr>`
+                        )
+                        .join('');
+                } catch (err) {
+                    tbody.innerHTML = `<tr><td colspan="6">${escapeHtml(err.message)}</td></tr>`;
+                }
+            },
+        };
+
+        document.addEventListener('DOMContentLoaded', () => StockAdmin.init());
+    </script>
+</body>
+</html>

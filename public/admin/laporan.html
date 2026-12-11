@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Penjualan — Batter & Co.</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/admin.css">
+    <style>
+        @media print {
+            .navbar, .admin-sidebar, .no-print {
+                display: none !important;
+            }
+            .admin-layout {
+                display: block;
+            }
+            .admin-content {
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-inner">
+            <a href="dashboard.html" class="brand">Batter <span>& Co.</span> <small style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">Admin</small></a>
+            <nav class="nav-links">
+                <a href="../index.html" class="nav-link">Lihat Toko</a>
+                <div id="navAuthArea" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;"></div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="admin-layout">
+        <aside class="admin-sidebar">
+            <div class="admin-sidebar-title">Menu Utama</div>
+            <a href="dashboard.html" class="admin-nav-item">Dashboard & Pesanan</a>
+            <a href="produk.html" class="admin-nav-item">Kategori & Produk</a>
+            <a href="stok.html" class="admin-nav-item">Manajemen Stok</a>
+            <a href="laporan.html" class="admin-nav-item active">Laporan Penjualan</a>
+            <div class="admin-sidebar-title">Operasional</div>
+            <a href="../pos/kasir.html" class="admin-nav-item">Buka Kasir POS</a>
+        </aside>
+
+        <main class="admin-content">
+            <div class="page-header">
+                <div>
+                    <h2>Laporan Penjualan & Rekap Tutup Kasir</h2>
+                    <p style="color:var(--text-secondary);font-size:0.9rem;">Rekap pemasukan terverifikasi (Settlement) per channel dan metode pembayaran.</p>
+                </div>
+                <button type="button" class="btn btn-primary no-print" onclick="window.print()">Cetak Laporan</button>
+            </div>
+
+            <!-- Filter Laporan -->
+            <div class="card no-print" style="margin-bottom:1.5rem;display:flex;gap:0.75rem;flex-wrap:wrap;align-items:end;">
+                <div class="form-group" style="margin-bottom:0;">
+                    <label for="repTanggal">Filter Tanggal</label>
+                    <input type="date" id="repTanggal" class="form-control" onchange="ReportAdmin.loadReport()">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label for="repJenis">Channel Penjualan</label>
+                    <select id="repJenis" class="form-control" onchange="ReportAdmin.loadReport()">
+                        <option value="">Semua (Online & POS)</option>
+                        <option value="offline">POS Offline (Kasir)</option>
+                        <option value="online">Online (Web)</option>
+                    </select>
+                </div>
+                <button type="button" class="btn btn-secondary" onclick="ReportAdmin.setToday()">Hari Ini</button>
+                <button type="button" class="btn btn-secondary" onclick="ReportAdmin.clearDate()">Semua Waktu</button>
+            </div>
+
+            <!-- Ringkasan Omzet -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total Pemasukan Lunas</div>
+                    <div class="stat-value" id="repTotalOmzet" style="color:var(--accent);">Rp 0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Penjualan POS Offline</div>
+                    <div class="stat-value" id="repOmzetPos">Rp 0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Penjualan Online Web</div>
+                    <div class="stat-value" id="repOmzetOnline">Rp 0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Jumlah Transaksi Lunas</div>
+                    <div class="stat-value" id="repTotalTrx">0</div>
+                </div>
+            </div>
+
+            <!-- Rekap Metode Pembayaran (Tutup Kasir) -->
+            <div class="card" style="margin-bottom:1.5rem;">
+                <h3 style="margin-bottom:0.85rem;">Rekap Per Metode Pembayaran (Tutup Kasir)</h3>
+                <div class="stats-grid" style="margin-bottom:0;">
+                    <div class="stat-card" style="background:var(--bg-main);box-shadow:none;">
+                        <div class="stat-label">Tunai (CASH)</div>
+                        <div class="stat-value" id="payCash" style="font-size:1.2rem;">Rp 0</div>
+                    </div>
+                    <div class="stat-card" style="background:var(--bg-main);box-shadow:none;">
+                        <div class="stat-label">QRIS Toko</div>
+                        <div class="stat-value" id="payQris" style="font-size:1.2rem;">Rp 0</div>
+                    </div>
+                    <div class="stat-card" style="background:var(--bg-main);box-shadow:none;">
+                        <div class="stat-label">Transfer Bank</div>
+                        <div class="stat-value" id="payTransfer" style="font-size:1.2rem;">Rp 0</div>
+                    </div>
+                    <div class="stat-card" style="background:var(--bg-main);box-shadow:none;">
+                        <div class="stat-label">E-Wallet</div>
+                        <div class="stat-value" id="payEwallet" style="font-size:1.2rem;">Rp 0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabel Transaksi Terverifikasi -->
+            <div class="card">
+                <h3 style="margin-bottom:0.85rem;">Rincian Transaksi Lunas (Settlement)</h3>
+                <div class="table-wrap" style="box-shadow:none;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No. Invoice</th>
+                                <th>Tanggal</th>
+                                <th>Channel</th>
+                                <th>Kasir / Pelanggan</th>
+                                <th>Metode Bayar</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportTableBody">
+                            <tr><td colspan="6">Memuat data laporan...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script>
+        const ReportAdmin = {
+            getTodayYMD() {
+                const now = new Date();
+                const y = now.getFullYear();
+                const m = String(now.getMonth() + 1).padStart(2, '0');
+                const d = String(now.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            },
+
+            async init() {
+                const user = await Auth.init({ requireRoles: 'admin' });
+                if (!user) return;
+                document.getElementById('repTanggal').value = this.getTodayYMD();
+                await this.loadReport();
+            },
+
+            setToday() {
+                document.getElementById('repTanggal').value = this.getTodayYMD();
+                this.loadReport();
+            },
+
+            clearDate() {
+                document.getElementById('repTanggal').value = '';
+                this.loadReport();
+            },
+
+            async loadReport() {
+                const tanggal = document.getElementById('repTanggal').value;
+                const jenis = document.getElementById('repJenis').value;
+                const tbody = document.getElementById('reportTableBody');
+
+                try {
+                    const params = new URLSearchParams();
+                    if (tanggal) params.set('tanggal', tanggal);
+                    if (jenis) params.set('jenis_pesanan', jenis);
+
+                    const res = await apiRequest(`/pesanan/index.php?${params.toString()}`);
+                    const orders = (res.data || []).filter(
+                        (o) => o.status_bayar === 'settlement' && o.status_pesanan !== 'dibatalkan'
+                    );
+
+                    let totalOmzet = 0;
+                    let omzetPos = 0;
+                    let omzetOnline = 0;
+                    let cashTotal = 0;
+                    let qrisTotal = 0;
+                    let transferTotal = 0;
+                    let ewalletTotal = 0;
+
+                    orders.forEach((o) => {
+                        const val = Number(o.total_harga);
+                        totalOmzet += val;
+
+                        if (o.jenis_pesanan === 'offline') omzetPos += val;
+                        else omzetOnline += val;
+
+                        if (o.payment_type === 'cash') cashTotal += val;
+                        else if (o.payment_type === 'qris_toko') qrisTotal += val;
+                        else if (o.payment_type === 'transfer') transferTotal += val;
+                        else if (o.payment_type === 'ewallet') ewalletTotal += val;
+                    });
+
+                    document.getElementById('repTotalOmzet').textContent = formatRupiah(totalOmzet);
+                    document.getElementById('repOmzetPos').textContent = formatRupiah(omzetPos);
+                    document.getElementById('repOmzetOnline').textContent = formatRupiah(omzetOnline);
+                    document.getElementById('repTotalTrx').textContent = orders.length;
+
+                    document.getElementById('payCash').textContent = formatRupiah(cashTotal);
+                    document.getElementById('payQris').textContent = formatRupiah(qrisTotal);
+                    document.getElementById('payTransfer').textContent = formatRupiah(transferTotal);
+                    document.getElementById('payEwallet').textContent = formatRupiah(ewalletTotal);
+
+                    if (orders.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-secondary);">Belum ada transaksi lunas pada periode ini.</td></tr>`;
+                        return;
+                    }
+
+                    tbody.innerHTML = orders
+                        .map(
+                            (o) => `
+                        <tr>
+                            <td><strong>${escapeHtml(o.no_invoice)}</strong></td>
+                            <td>${formatTanggal(o.tgl_pesanan)}</td>
+                            <td><span class="badge ${o.jenis_pesanan === 'offline' ? 'badge-po' : 'badge-ready'}">${o.jenis_pesanan.toUpperCase()}</span></td>
+                            <td>${o.jenis_pesanan === 'offline' ? `Kasir: ${escapeHtml(o.nama_karyawan || '-')}` : escapeHtml(o.nama_pelanggan)}</td>
+                            <td>${(o.payment_type || '-').toUpperCase()}</td>
+                            <td><strong>${formatRupiah(o.total_harga)}</strong></td>
+                        </tr>`
+                        )
+                        .join('');
+                } catch (err) {
+                    tbody.innerHTML = `<tr><td colspan="6">${escapeHtml(err.message)}</td></tr>`;
+                }
+            },
+        };
+
+        document.addEventListener('DOMContentLoaded', () => ReportAdmin.init());
+    </script>
+</body>
+</html>

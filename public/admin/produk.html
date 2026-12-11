@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kategori & Produk — Batter & Co.</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/admin.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-inner">
+            <a href="dashboard.html" class="brand">Batter <span>& Co.</span> <small style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">Admin</small></a>
+            <nav class="nav-links">
+                <a href="../index.html" class="nav-link">Lihat Toko</a>
+                <div id="navAuthArea" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;"></div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="admin-layout">
+        <aside class="admin-sidebar">
+            <div class="admin-sidebar-title">Menu Utama</div>
+            <a href="dashboard.html" class="admin-nav-item">Dashboard & Pesanan</a>
+            <a href="produk.html" class="admin-nav-item active">Kategori & Produk</a>
+            <a href="stok.html" class="admin-nav-item">Manajemen Stok</a>
+            <a href="laporan.html" class="admin-nav-item">Laporan Penjualan</a>
+            <div class="admin-sidebar-title">Operasional</div>
+            <a href="../pos/kasir.html" class="admin-nav-item">Buka Kasir POS</a>
+        </aside>
+
+        <main class="admin-content">
+            <div class="page-header">
+                <div>
+                    <h2>Manajemen Kategori & Produk</h2>
+                    <p style="color:var(--text-secondary);font-size:0.9rem;">Kelola daftar kategori kue, harga, foto produk, dan tipe ketersediaan.</p>
+                </div>
+                <button type="button" class="btn btn-primary" onclick="ProductAdmin.openProductModal()">+ Tambah Produk Baru</button>
+            </div>
+
+            <!-- Manajemen Kategori -->
+            <div class="card" style="margin-bottom:1.5rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.75rem;">
+                    <h3>Kategori Produk</h3>
+                    <form onsubmit="ProductAdmin.saveCategory(event)" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                        <input type="hidden" id="catId">
+                        <input type="text" id="catNama" class="form-control" style="width:230px;" placeholder="Nama kategori baru..." required>
+                        <button type="submit" class="btn btn-primary btn-sm" id="btnCatSubmit">Simpan Kategori</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btnCatCancel" style="display:none;" onclick="ProductAdmin.resetCategoryForm()">Batal</button>
+                    </form>
+                </div>
+
+                <div class="table-wrap" style="box-shadow:none;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nama Kategori</th>
+                                <th>Jumlah Menu Aktif</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="categoryTableBody">
+                            <tr><td colspan="4">Memuat kategori...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Manajemen Produk -->
+            <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.75rem;">
+                    <h3>Daftar Menu Produk</h3>
+                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                        <select id="prodFilterKat" class="form-control" style="width:auto;" onchange="ProductAdmin.renderProducts()">
+                            <option value="">Semua Kategori</option>
+                        </select>
+                        <input type="search" id="prodSearch" class="form-control" style="width:210px;" placeholder="Cari nama menu..." oninput="ProductAdmin.renderProducts()">
+                    </div>
+                </div>
+
+                <div class="table-wrap" style="box-shadow:none;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Foto</th>
+                                <th>Nama Produk</th>
+                                <th>Kategori</th>
+                                <th>Tipe</th>
+                                <th>Harga</th>
+                                <th>Stok</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productTableBody">
+                            <tr><td colspan="7">Memuat daftar produk...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Tambah / Edit Produk -->
+    <div id="productFormModal" class="modal-backdrop" onclick="if(event.target===this) this.classList.remove('open')">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="prodModalTitle">Tambah Produk Baru</h3>
+                <button type="button" class="modal-close" onclick="document.getElementById('productFormModal').classList.remove('open')">×</button>
+            </div>
+            <form id="productForm" onsubmit="ProductAdmin.saveProduct(event)">
+                <input type="hidden" id="prodId">
+
+                <div class="form-group">
+                    <label for="prodKategori">Kategori</label>
+                    <select id="prodKategori" class="form-control" required></select>
+                </div>
+
+                <div class="form-group">
+                    <label for="prodNama">Nama Produk</label>
+                    <input type="text" id="prodNama" class="form-control" required placeholder="Contoh: Matcha Croissant">
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                    <div class="form-group">
+                        <label for="prodHarga">Harga (Rp)</label>
+                        <input type="number" id="prodHarga" class="form-control" min="500" step="500" required placeholder="25000">
+                    </div>
+                    <div class="form-group">
+                        <label for="prodTipe">Tipe Ketersediaan</label>
+                        <select id="prodTipe" class="form-control" onchange="ProductAdmin.toggleInitialStockField()">
+                            <option value="ready_stock">Ready Stock</option>
+                            <option value="pre_order">Pre-Order</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group" id="initialStockGroup">
+                    <label for="prodStokAwal">Stok Awal (Khusus Produk Baru Ready Stock)</label>
+                    <input type="number" id="prodStokAwal" class="form-control" min="0" value="10">
+                </div>
+
+                <div class="form-group">
+                    <label for="prodDeskripsi">Deskripsi Menu</label>
+                    <textarea id="prodDeskripsi" class="form-control" rows="3" placeholder="Jelaskan bahan, rasa, atau estimasi pre-order..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="prodGambar">Foto Produk (JPG/PNG/WEBP, Maks 2MB)</label>
+                    <input type="file" id="prodGambar" class="form-control" accept=".jpg,.jpeg,.png,.webp">
+                </div>
+
+                <button type="submit" id="btnProdSubmit" class="btn btn-primary btn-block">Simpan Produk</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script>
+        const ProductAdmin = {
+            categories: [],
+            products: [],
+
+            async init() {
+                const user = await Auth.init({ requireRoles: 'admin' });
+                if (!user) return;
+                await this.loadCategories();
+                await this.loadProducts();
+            },
+
+            async loadCategories() {
+                try {
+                    const res = await apiRequest('/kategori/index.php');
+                    this.categories = res.data || [];
+
+                    const tbody = document.getElementById('categoryTableBody');
+                    tbody.innerHTML = this.categories
+                        .map(
+                            (k) => `
+                        <tr>
+                            <td>${k.id}</td>
+                            <td><strong>${escapeHtml(k.nama_kategori)}</strong></td>
+                            <td>${k.total_produk} menu</td>
+                            <td style="display:flex;gap:0.4rem;">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="ProductAdmin.editCategory(${k.id}, '${escapeHtml(k.nama_kategori)}')">Edit</button>
+                                <button type="button" class="btn btn-danger btn-sm" onclick="ProductAdmin.deleteCategory(${k.id})">Hapus</button>
+                            </td>
+                        </tr>`
+                        )
+                        .join('');
+
+                    const filterSelect = document.getElementById('prodFilterKat');
+                    const modalSelect = document.getElementById('prodKategori');
+
+                    filterSelect.innerHTML =
+                        `<option value="">Semua Kategori</option>` +
+                        this.categories.map((k) => `<option value="${k.id}">${escapeHtml(k.nama_kategori)}</option>`).join('');
+
+                    modalSelect.innerHTML = this.categories
+                        .map((k) => `<option value="${k.id}">${escapeHtml(k.nama_kategori)}</option>`)
+                        .join('');
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            },
+
+            editCategory(id, nama) {
+                document.getElementById('catId').value = id;
+                document.getElementById('catNama').value = nama;
+                document.getElementById('btnCatSubmit').textContent = 'Update Kategori';
+                document.getElementById('btnCatCancel').style.display = 'inline-flex';
+            },
+
+            resetCategoryForm() {
+                document.getElementById('catId').value = '';
+                document.getElementById('catNama').value = '';
+                document.getElementById('btnCatSubmit').textContent = 'Simpan Kategori';
+                document.getElementById('btnCatCancel').style.display = 'none';
+            },
+
+            async saveCategory(e) {
+                e.preventDefault();
+                const id = document.getElementById('catId').value;
+                const nama_kategori = document.getElementById('catNama').value.trim();
+
+                try {
+                    const endpoint = id ? '/kategori/update.php' : '/kategori/store.php';
+                    const body = id ? { id: Number(id), nama_kategori } : { nama_kategori };
+                    const res = await apiRequest(endpoint, { method: 'POST', body });
+                    showToast(res.message, 'success');
+                    this.resetCategoryForm();
+                    await this.loadCategories();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            },
+
+            async deleteCategory(id) {
+                if (!confirm('Hapus kategori ini?')) return;
+                try {
+                    const res = await apiRequest('/kategori/delete.php', {
+                        method: 'POST',
+                        body: { id },
+                    });
+                    showToast(res.message, 'success');
+                    await this.loadCategories();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            },
+
+            async loadProducts() {
+                try {
+                    const res = await apiRequest('/produk/index.php');
+                    this.products = res.data || [];
+                    this.renderProducts();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            },
+
+            renderProducts() {
+                const katFilter = document.getElementById('prodFilterKat').value;
+                const search = document.getElementById('prodSearch').value.trim().toLowerCase();
+                const tbody = document.getElementById('productTableBody');
+
+                const filtered = this.products.filter((p) => {
+                    const matchKat = !katFilter || String(p.kategori_id) === String(katFilter);
+                    const matchSearch = !search || p.nama_produk.toLowerCase().includes(search);
+                    return matchKat && matchSearch;
+                });
+
+                if (filtered.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;">Tidak ada produk ditemukan.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = filtered
+                    .map(
+                        (p) => `
+                    <tr>
+                        <td>
+                            <img src="${getImageUrl(p.gambar_url)}" alt="${escapeHtml(p.nama_produk)}" style="width:52px;height:52px;object-fit:cover;border-radius:8px;" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'">
+                        </td>
+                        <td>
+                            <strong>${escapeHtml(p.nama_produk)}</strong><br>
+                            <small style="color:var(--text-secondary);">${escapeHtml((p.deskripsi || '').slice(0, 65))}</small>
+                        </td>
+                        <td>${escapeHtml(p.nama_kategori)}</td>
+                        <td>
+                            <span class="badge ${p.tipe === 'ready_stock' ? 'badge-ready' : 'badge-po'}">
+                                ${p.tipe === 'ready_stock' ? 'Ready Stock' : 'Pre-Order'}
+                            </span>
+                        </td>
+                        <td><strong>${formatRupiah(p.harga)}</strong></td>
+                        <td>${p.tipe === 'ready_stock' ? `${p.stok_ready} pcs` : '-'}</td>
+                        <td>
+                            <div style="display:flex;gap:0.4rem;">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="ProductAdmin.openProductModal(${p.id})">Edit</button>
+                                <button type="button" class="btn btn-danger btn-sm" onclick="ProductAdmin.deleteProduct(${p.id})">Hapus</button>
+                            </div>
+                        </td>
+                    </tr>`
+                    )
+                    .join('');
+            },
+
+            toggleInitialStockField() {
+                const isEdit = Boolean(document.getElementById('prodId').value);
+                const tipe = document.getElementById('prodTipe').value;
+                const stockGroup = document.getElementById('initialStockGroup');
+                stockGroup.style.display = !isEdit && tipe === 'ready_stock' ? 'block' : 'none';
+            },
+
+            openProductModal(produkId = null) {
+                const modal = document.getElementById('productFormModal');
+                document.getElementById('productForm').reset();
+                document.getElementById('prodId').value = produkId || '';
+
+                if (produkId) {
+                    const p = this.products.find((item) => Number(item.id) === Number(produkId));
+                    if (!p) return;
+                    document.getElementById('prodModalTitle').textContent = 'Edit Produk';
+                    document.getElementById('prodKategori').value = p.kategori_id;
+                    document.getElementById('prodNama').value = p.nama_produk;
+                    document.getElementById('prodHarga').value = p.harga;
+                    document.getElementById('prodTipe').value = p.tipe;
+                    document.getElementById('prodDeskripsi').value = p.deskripsi || '';
+                } else {
+                    document.getElementById('prodModalTitle').textContent = 'Tambah Produk Baru';
+                    document.getElementById('prodTipe').value = 'ready_stock';
+                    document.getElementById('prodStokAwal').value = 10;
+                }
+
+                this.toggleInitialStockField();
+                modal.classList.add('open');
+            },
+
+            async saveProduct(e) {
+                e.preventDefault();
+                const btn = document.getElementById('btnProdSubmit');
+                btn.disabled = true;
+
+                try {
+                    const id = document.getElementById('prodId').value;
+                    const formData = new FormData();
+                    if (id) formData.append('id', id);
+
+                    formData.append('kategori_id', document.getElementById('prodKategori').value);
+                    formData.append('nama_produk', document.getElementById('prodNama').value.trim());
+                    formData.append('harga', document.getElementById('prodHarga').value);
+                    formData.append('tipe', document.getElementById('prodTipe').value);
+                    formData.append('deskripsi', document.getElementById('prodDeskripsi').value.trim());
+
+                    if (!id) {
+                        formData.append('stok_ready', document.getElementById('prodStokAwal').value);
+                    }
+
+                    const fileInput = document.getElementById('prodGambar');
+                    if (fileInput.files && fileInput.files[0]) {
+                        formData.append('gambar', fileInput.files[0]);
+                    }
+
+                    const endpoint = id ? '/produk/update.php' : '/produk/store.php';
+                    const res = await apiRequest(endpoint, {
+                        method: 'POST',
+                        body: formData,
+                    });
+
+                    showToast(res.message, 'success');
+                    document.getElementById('productFormModal').classList.remove('open');
+                    await this.loadProducts();
+                    await this.loadCategories();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                } finally {
+                    btn.disabled = false;
+                }
+            },
+
+            async deleteProduct(id) {
+                if (!confirm('Hapus produk ini dari katalog?')) return;
+                try {
+                    const res = await apiRequest('/produk/delete.php', {
+                        method: 'POST',
+                        body: { id },
+                    });
+                    showToast(res.message, 'success');
+                    await this.loadProducts();
+                    await this.loadCategories();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            },
+        };
+
+        document.addEventListener('DOMContentLoaded', () => ProductAdmin.init());
+    </script>
+</body>
+</html>
