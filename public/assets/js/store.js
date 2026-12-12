@@ -320,6 +320,17 @@ const StoreApp = {
                         <small style="color:var(--text-secondary);">
                             ${formatRupiah(item.harga)} / item • ${item.tipe === 'ready_stock' ? `Stok: ${item.stok_ready}` : 'Pre-Order'}
                         </small>
+                        <div class="form-group" style="margin:0.55rem 0 0;">
+                            <label for="cartNote${item.produk_id}" style="font-size:0.78rem;">Catatan khusus item</label>
+                            <input
+                                type="text"
+                                id="cartNote${item.produk_id}"
+                                class="form-control"
+                                value="${escapeHtml(item.catatan_khusus || '')}"
+                                onchange="StoreApp.updateCartNote(${item.produk_id}, this.value)"
+                                placeholder="Contoh: tuliskan Happy Birthday..."
+                            >
+                        </div>
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-top:0.55rem;gap:0.5rem;flex-wrap:wrap;">
                             <div class="qty-stepper">
                                 <button type="button" onclick="StoreApp.updateCartQty(${item.produk_id}, ${item.qty - 1})">-</button>
@@ -341,12 +352,29 @@ const StoreApp = {
                 <div class="card">
                     <h3 style="margin-bottom:1rem;">Ringkasan Checkout</h3>
                     <div class="form-group">
-                        <label for="checkoutPaymentType">Metode Pembayaran</label>
-                        <select id="checkoutPaymentType" class="form-control">
-                            <option value="transfer">Transfer Bank</option>
-                            <option value="qris_toko">QRIS</option>
-                            <option value="ewallet">E-Wallet</option>
+                        <label for="checkoutRecipient">Nama Penerima</label>
+                        <input type="text" id="checkoutRecipient" class="form-control" maxlength="255" required value="${escapeHtml(Auth.user?.nama || '')}">
+                    </div>
+                    <div class="form-group">
+                        <label for="checkoutPhone">Nomor Telepon Penerima</label>
+                        <input type="tel" id="checkoutPhone" class="form-control" maxlength="20" required value="${escapeHtml(Auth.user?.no_telp || '')}">
+                    </div>
+                    <div class="form-group">
+                        <label for="checkoutFulfillment">Penerimaan Pesanan</label>
+                        <select id="checkoutFulfillment" class="form-control" onchange="StoreApp.toggleDeliveryAddress()">
+                            <option value="diantar">Diantar</option>
+                            <option value="diambil">Diambil di toko</option>
                         </select>
+                    </div>
+                    <div class="form-group" id="checkoutAddressGroup">
+                        <label for="checkoutAddress">Alamat Pengiriman</label>
+                        <textarea id="checkoutAddress" class="form-control" rows="3" required placeholder="Alamat lengkap pengiriman">${escapeHtml(Auth.user?.alamat_default || '')}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <strong>Pembayaran aman melalui Midtrans</strong>
+                        <p style="font-size:0.86rem;color:var(--text-secondary);margin-top:0.25rem;">
+                            Pilih metode pembayaran yang tersedia setelah diarahkan ke halaman Midtrans.
+                        </p>
                     </div>
                     <div class="form-group">
                         <label for="checkoutCatatan">Catatan Pesanan / Pengiriman (Opsional)</label>
@@ -366,6 +394,14 @@ const StoreApp = {
         }
     },
 
+    toggleDeliveryAddress() {
+        const isDelivery = document.getElementById('checkoutFulfillment')?.value !== 'diambil';
+        const addressGroup = document.getElementById('checkoutAddressGroup');
+        const address = document.getElementById('checkoutAddress');
+        if (addressGroup) addressGroup.style.display = isDelivery ? '' : 'none';
+        if (address) address.required = isDelivery;
+    },
+
     async updateCartQty(produkId, newQty) {
         try {
             await apiRequest('/keranjang/update.php', {
@@ -374,6 +410,17 @@ const StoreApp = {
             });
             Auth.updateCartBadge();
             await this.loadCartPage();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    },
+
+    async updateCartNote(produkId, catatanKhusus) {
+        try {
+            await apiRequest('/keranjang/update.php', {
+                method: 'POST',
+                body: { produk_id: produkId, qty: null, catatan_khusus: catatanKhusus },
+            });
         } catch (err) {
             showToast(err.message, 'error');
         }
@@ -395,22 +442,30 @@ const StoreApp = {
 
     async submitCheckout() {
         const btn = document.getElementById('btnCheckoutOnline');
-        const paymentType = document.getElementById('checkoutPaymentType')?.value || 'transfer';
         const catatanPesanan = document.getElementById('checkoutCatatan')?.value || '';
+        const catatanItem = {};
+        document.querySelectorAll('[id^="cartNote"]').forEach((input) => {
+            const match = input.id.match(/^cartNote(\d+)$/);
+            if (match) catatanItem[Number(match[1])] = input.value.trim();
+        });
 
         if (btn) btn.disabled = true;
         try {
             const res = await apiRequest('/pesanan/checkout_online.php', {
                 method: 'POST',
                 body: {
-                    payment_type: paymentType,
+                    nama_penerima: document.getElementById('checkoutRecipient')?.value.trim() || '',
+                    telp_penerima: document.getElementById('checkoutPhone')?.value.trim() || '',
+                    metode_penerimaan: document.getElementById('checkoutFulfillment')?.value || 'diantar',
+                    alamat_pengiriman: document.getElementById('checkoutAddress')?.value.trim() || '',
                     catatan_pesanan: catatanPesanan,
+                    catatan_item: catatanItem,
                 },
             });
-            showToast(`Pesanan ${res.data.no_invoice} berhasil dibuat!`, 'success');
-            setTimeout(() => {
-                window.location.href = `${PUBLIC_BASE}/pesanan.html`;
-            }, 900);
+            if (!res.data?.payment_url) {
+                throw new Error('Tautan pembayaran Midtrans tidak tersedia. Hubungi pengelola toko.');
+            }
+            window.location.assign(res.data.payment_url);
         } catch (err) {
             showToast(err.message, 'error');
             if (btn) btn.disabled = false;
@@ -421,6 +476,12 @@ const StoreApp = {
     async loadOrdersPage() {
         const container = document.getElementById('ordersContainer');
         if (!container) return;
+
+        const query = new URLSearchParams(window.location.search);
+        if (query.get('payment') === 'return') {
+            showToast('Pembayaran sedang diverifikasi. Status pesanan akan diperbarui setelah konfirmasi Midtrans.', 'info');
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
 
         try {
             const [ordersRes, reviewsRes] = await Promise.all([
@@ -446,7 +507,9 @@ const StoreApp = {
             container.innerHTML = orders
                 .map((ord) => {
                     const badgeMap = {
-                        menunggu_pembayaran: ['badge-pending', 'Menunggu Pembayaran'],
+                        menunggu_pembayaran: ord.status_bayar === 'settlement'
+                            ? ['badge-pending', 'Menunggu Diproses']
+                            : ['badge-pending', 'Menunggu Pembayaran'],
                         diproses: ['badge-process', 'Diproses'],
                         dikirim: ['badge-process', 'Dikirim'],
                         selesai: ['badge-done', 'Selesai'],
@@ -471,6 +534,7 @@ const StoreApp = {
                                     <strong>${escapeHtml(it.nama_produk)}</strong>
                                     <div style="font-size:0.84rem;color:var(--text-secondary);">
                                         ${it.qty} x ${formatRupiah(it.harga_satuan_saat_beli)}
+                                                ${it.catatan_khusus ? `<br><em>Catatan: ${escapeHtml(it.catatan_khusus)}</em>` : ''}
                                     </div>
                                 </div>
                                 <div style="display:flex;align-items:center;gap:0.75rem;">
@@ -481,24 +545,44 @@ const StoreApp = {
                         })
                         .join('');
 
-                    const actionButtons =
-                        ord.status_pesanan === 'menunggu_pembayaran'
-                            ? `
-                            <button class="btn btn-success btn-sm" onclick="StoreApp.updateOrderStatus(${ord.id}, 'diproses')">Konfirmasi Sudah Bayar</button>
-                            <button class="btn btn-danger btn-sm" onclick="StoreApp.updateOrderStatus(${ord.id}, 'dibatalkan')">Batalkan Pesanan</button>
-                          `
-                            : '';
+                    const actionButtons = [
+                        ord.status_pesanan === 'menunggu_pembayaran' && ord.status_bayar === 'pending' && ord.payment_url
+                            ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(ord.payment_url)}">Lanjutkan Pembayaran</a>`
+                            : '',
+                        ord.status_pesanan === 'menunggu_pembayaran' && ord.status_bayar !== 'settlement'
+                            ? `<button class="btn btn-danger btn-sm" onclick="StoreApp.updateOrderStatus(${ord.id}, 'dibatalkan')">Batalkan Pesanan</button>`
+                            : '',
+                    ].join('');
+                    const paymentLabels = {
+                        pending: 'Belum dibayar',
+                        settlement: 'Pembayaran terkonfirmasi',
+                        expire: 'Pembayaran kedaluwarsa',
+                        cancel: 'Pembayaran dibatalkan',
+                        refund: 'Pembayaran dikembalikan',
+                    };
+                    const fulfillmentLabel = ord.metode_penerimaan === 'diambil' ? 'Diambil di toko' : 'Diantar';
+                    const orderProgress = {
+                        menunggu_pembayaran: ord.status_bayar === 'settlement'
+                            ? 'Pembayaran sudah terkonfirmasi. Pesanan menunggu admin/kasir untuk mulai diproses.'
+                            : 'Selesaikan pembayaran agar toko dapat mulai memproses pesanan.',
+                        diproses: 'Pesanan sedang disiapkan oleh toko.',
+                        dikirim: 'Pesanan sudah dikirim.',
+                        selesai: 'Pesanan selesai. Terima kasih sudah berbelanja!',
+                        dibatalkan: 'Pesanan dibatalkan.',
+                    }[ord.status_pesanan];
 
                     return `
                     <div class="card" style="margin-bottom:1rem;">
                         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border);">
                             <div>
                                 <strong>${escapeHtml(ord.no_invoice)}</strong>
-                                <div style="font-size:0.82rem;color:var(--text-secondary);">${formatTanggal(ord.tgl_pesanan)} • Metode: ${(ord.payment_type || '-').toUpperCase()}</div>
+                                <div style="font-size:0.82rem;color:var(--text-secondary);">${formatTanggal(ord.tgl_pesanan)} • Metode: ${escapeHtml((ord.payment_type || '-').toUpperCase())} • Pembayaran: ${paymentLabels[ord.status_bayar] || escapeHtml(ord.status_bayar || '-')}</div>
                             </div>
                             <span class="badge ${badgeCls}">${statusText}</span>
                         </div>
                         <div style="margin:0.5rem 0;">${itemsHtml}</div>
+                        ${ord.nama_penerima || ord.telp_penerima || ord.alamat_pengiriman ? `<div style="font-size:0.85rem;color:var(--text-secondary);margin-top:0.5rem;"><strong>Detail penerimaan (${fulfillmentLabel}):</strong> ${escapeHtml(ord.nama_penerima || '-')} · ${escapeHtml(ord.telp_penerima || '-')}${ord.alamat_pengiriman ? `<br>${escapeHtml(ord.alamat_pengiriman)}` : ''}</div>` : ''}
+                        <p style="font-size:0.88rem;margin-top:0.6rem;"><strong>Status pesanan:</strong> ${escapeHtml(orderProgress || '')}</p>
                         ${ord.catatan_pesanan ? `<p style="font-size:0.85rem;color:var(--text-secondary);margin-top:0.5rem;">Catatan: ${escapeHtml(ord.catatan_pesanan)}</p>` : ''}
                         ${ord.alasan_batal ? `<p style="font-size:0.85rem;color:var(--danger);margin-top:0.5rem;">Alasan Batal: ${escapeHtml(ord.alasan_batal)}</p>` : ''}
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.85rem;flex-wrap:wrap;gap:0.5rem;">
@@ -513,21 +597,39 @@ const StoreApp = {
         }
     },
 
-    async updateOrderStatus(pesananId, statusBaru) {
-        if (statusBaru === 'dibatalkan' && !confirm('Yakin ingin membatalkan pesanan ini?')) {
-            return;
+    async updateOrderStatus(pesananId, statusBaru, alasanBatal = '') {
+        if (statusBaru === 'dibatalkan' && !alasanBatal) {
+            const modal = document.getElementById('cancelOrderModal');
+            if (modal) {
+                document.getElementById('cancelPesananId').value = pesananId;
+                document.getElementById('cancelReason').value = '';
+                modal.classList.add('open');
+                return;
+            }
         }
-
         try {
             const res = await apiRequest('/pesanan/status.php', {
                 method: 'POST',
-                body: { pesanan_id: pesananId, status_pesanan: statusBaru },
+                body: {
+                    pesanan_id: pesananId,
+                    status_pesanan: statusBaru,
+                    alasan_batal: alasanBatal,
+                },
             });
             showToast(res.message, 'success');
             await this.loadOrdersPage();
         } catch (err) {
             showToast(err.message, 'error');
         }
+    },
+
+    async submitCancelOrder(e) {
+        e.preventDefault();
+        const pesananId = Number(document.getElementById('cancelPesananId').value);
+        const alasan = document.getElementById('cancelReason').value.trim();
+        if (!pesananId || !alasan) return;
+        document.getElementById('cancelOrderModal').classList.remove('open');
+        await this.updateOrderStatus(pesananId, 'dibatalkan', alasan);
     },
 
     openReviewModal(pesananId, produkId, namaProduk) {

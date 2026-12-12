@@ -4,16 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kasir POS — Batter & Co.</title>
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/style.css?v=20261212-staffnav">
     <link rel="stylesheet" href="../assets/css/pos.css">
 </head>
 <body>
-    <header class="navbar">
+    <header class="navbar staff-navbar">
         <div class="navbar-inner">
             <a href="kasir.html" class="brand">Batter <span>& Co.</span> <small style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">POS Kasir</small></a>
             <nav class="nav-links">
-                <a href="../index.html" class="nav-link">Lihat Toko</a>
-                <div id="navAuthArea" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;"></div>
+                <div id="navAuthArea"></div>
             </nav>
         </div>
     </header>
@@ -33,18 +32,41 @@
         <aside class="pos-sidebar">
             <div class="pos-sidebar-header">
                 <h3>Pesanan Walk-In</h3>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="PosApp.clearCart()">Reset</button>
+                <div style="display:flex;gap:0.35rem;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="PosApp.openHistory()">Riwayat Hari Ini</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="PosApp.clearCart()">Reset</button>
+                </div>
             </div>
 
+            <div id="posShiftPanel" class="card" style="margin-bottom:0.75rem;padding:0.75rem;">
+                Memuat status shift kasir...
+            </div>
             <div id="posCartList" class="pos-cart-list"></div>
 
             <div class="pos-checkout-panel">
+                <div class="form-group" style="margin-bottom:0;position:relative;">
+                    <label style="font-size:0.8rem;">Tautkan Akun Member (Opsional)</label>
+                    <input type="search" id="posMemberSearch" class="form-control" style="padding:0.45rem 0.65rem;font-size:0.85rem;" placeholder="Cari nama / email / telepon">
+                    <input type="hidden" id="posMemberId">
+                    <div id="posMemberResults" style="display:none;position:absolute;z-index:20;left:0;right:0;top:58px;max-height:180px;overflow-y:auto;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow);"></div>
+                </div>
                 <div class="form-group" style="margin-bottom:0;">
                     <label style="font-size:0.8rem;">Metode Pembayaran</label>
                     <div class="payment-methods">
                         <button type="button" class="pay-method-btn active" data-method="cash">CASH</button>
                         <button type="button" class="pay-method-btn" data-method="qris_toko">QRIS</button>
                         <button type="button" class="pay-method-btn" data-method="transfer">TRANSFER</button>
+                    </div>
+
+                    <!-- Modal Riwayat Transaksi Shift -->
+                    <div id="posHistoryModal" class="modal-backdrop" onclick="if(event.target===this) this.classList.remove('open')">
+                        <div class="modal-box" style="max-width:780px;">
+                            <div class="modal-header">
+                                <h3>Riwayat Transaksi Hari Ini</h3>
+                                <button type="button" class="modal-close" onclick="document.getElementById('posHistoryModal').classList.remove('open')">×</button>
+                            </div>
+                            <div id="posHistoryBody" style="max-height:430px;overflow-y:auto;">Memuat transaksi...</div>
+                        </div>
                     </div>
                 </div>
 
@@ -91,7 +113,7 @@
     </div>
 
     <script src="../assets/js/api.js"></script>
-    <script src="../assets/js/auth.js"></script>
-    <script src="../assets/js/pos.js"></script>
+    <script src="../assets/js/auth.js?v=20261212-staffnav"></script>
+    <script src="../assets/js/pos.js?v=20261212-shift-admin-fix"></script>
 </body>
 </html>

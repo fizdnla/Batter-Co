@@ -1,4 +1,5 @@
 Options -Indexes
+DirectoryIndex index.php public/index.html
 
 <FilesMatch "^(database\.php|batterenko\.sql|seed\.php)$">
     Require all denied

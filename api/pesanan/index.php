@@ -19,6 +19,7 @@ $pesananId = isset($_GET['id']) && $_GET['id'] !== '' ? (int) $_GET['id'] : null
 $jenisPesanan = trim((string) ($_GET['jenis_pesanan'] ?? ''));
 $statusPesanan = trim((string) ($_GET['status_pesanan'] ?? ''));
 $tanggal = trim((string) ($_GET['tanggal'] ?? ''));
+$invoice = trim((string) ($_GET['no_invoice'] ?? ''));
 
 try {
     $db = (new Database())->getConnection();
@@ -28,9 +29,13 @@ try {
             p.id,
             p.no_invoice,
             p.user_id,
-            COALESCE(pel.nama, 'Pelanggan Walk-In (Guest)') AS nama_pelanggan,
-            pel.no_telp AS telp_pelanggan,
-            pel.alamat_default AS alamat_pelanggan,
+            COALESCE(p.nama_penerima, pel.nama, 'Pelanggan Walk-In (Guest)') AS nama_pelanggan,
+            COALESCE(p.telp_penerima, pel.no_telp) AS telp_pelanggan,
+            COALESCE(p.alamat_pengiriman, pel.alamat_default) AS alamat_pelanggan,
+            p.nama_penerima,
+            p.telp_penerima,
+            p.metode_penerimaan,
+            p.alamat_pengiriman,
             p.karyawan_id,
             kasir.nama AS nama_karyawan,
             p.jenis_pesanan,
@@ -42,6 +47,7 @@ try {
             pb.gateway_trx_id,
             pb.payment_type,
             pb.status_bayar,
+            pb.payment_url,
             pb.tgl_bayar
         FROM pesanan p
         LEFT JOIN users pel ON pel.id = p.user_id
@@ -77,6 +83,11 @@ try {
         $params['tanggal'] = $tanggal;
     }
 
+    if ($invoice !== '') {
+        $sql .= " AND p.no_invoice LIKE :no_invoice";
+        $params['no_invoice'] = "%{$invoice}%";
+    }
+
     $sql .= " ORDER BY p.tgl_pesanan DESC, p.id DESC LIMIT 200";
 
     $stmt = $db->prepare($sql);
@@ -84,6 +95,9 @@ try {
     $orders = $stmt->fetchAll();
 
     if (empty($orders)) {
+        if ($pesananId !== null && $pesananId > 0) {
+            sendJson(false, 'Pesanan tidak ditemukan.', null, 404);
+        }
         sendJson(true, 'Tidak ada data pesanan.', []);
     }
 

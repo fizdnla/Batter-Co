@@ -17,7 +17,10 @@ $user = requireRole('pelanggan');
 
 $input = !empty($_POST) ? $_POST : getJsonInput();
 $produkId = (int) ($input['produk_id'] ?? 0);
-$qty = (int) ($input['qty'] ?? 0);
+$qty = array_key_exists('qty', $input) && $input['qty'] !== null
+    ? (int) $input['qty']
+    : null;
+$catatanKhusus = trim((string) ($input['catatan_khusus'] ?? ''));
 
 if ($produkId <= 0) {
     sendJson(false, 'ID produk wajib diisi.', null, 400);
@@ -37,7 +40,7 @@ try {
     $keranjangId = (int) $keranjang['id'];
 
     // Jika qty <= 0, hapus item dari keranjang
-    if ($qty <= 0) {
+    if ($qty === 0) {
         $stmtDel = $db->prepare("
             DELETE FROM detail_keranjang
             WHERE keranjang_id = :keranjang_id AND produk_id = :produk_id
@@ -69,24 +72,32 @@ try {
         sendJson(false, 'Produk tidak ditemukan.', null, 404);
     }
 
+    if ($qty === null) {
+        $stmtQty = $db->prepare("SELECT qty FROM detail_keranjang WHERE keranjang_id = :keranjang_id AND produk_id = :produk_id LIMIT 1");
+        $stmtQty->execute(['keranjang_id' => $keranjangId, 'produk_id' => $produkId]);
+        $existing = $stmtQty->fetch();
+        if (!$existing) {
+            sendJson(false, 'Item tidak ditemukan di keranjang.', null, 404);
+        }
+        $qty = (int) $existing['qty'];
+    }
+
     if ($produk['tipe'] === 'ready_stock' && $qty > (int) $produk['stok_ready']) {
         sendJson(false, "Stok {$produk['nama_produk']} hanya tersisa {$produk['stok_ready']}.", null, 400);
     }
 
     $stmtUpd = $db->prepare("
         UPDATE detail_keranjang
-        SET qty = :qty
+        SET qty = :qty,
+            catatan_khusus = :catatan_khusus
         WHERE keranjang_id = :keranjang_id AND produk_id = :produk_id
     ");
     $stmtUpd->execute([
         'qty'          => $qty,
+        'catatan_khusus' => $catatanKhusus !== '' ? $catatanKhusus : null,
         'keranjang_id' => $keranjangId,
         'produk_id'    => $produkId,
     ]);
-
-    if ($stmtUpd->rowCount() === 0) {
-        sendJson(false, 'Item tidak ditemukan di keranjang.', null, 404);
-    }
 
     $db->prepare("UPDATE keranjang SET last_updated = NOW() WHERE id = :id")->execute(['id' => $keranjangId]);
 

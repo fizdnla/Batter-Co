@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riwayat & Cetak Ulang Struk - Batter & Co.</title>
+    <link rel="stylesheet" href="../assets/css/style.css?v=20261212-staffnav">
+    <link rel="stylesheet" href="../assets/css/admin.css">
+    <style>
+        @media print {
+            body * { visibility: hidden !important; }
+            #receiptModal { display: block !important; position: absolute; inset: 0; background: #fff; visibility: visible !important; }
+            #receiptModal * { visibility: hidden !important; }
+            #receiptPrintArea, #receiptPrintArea * { visibility: visible !important; }
+            #receiptPrintArea { position: absolute; left: 0; top: 0; width: 100%; margin: 0; border: 0; box-shadow: none; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar staff-navbar">
+        <div class="navbar-inner">
+            <a href="dashboard.html" class="brand">Batter <span>& Co.</span> <small style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">Admin</small></a>
+            <nav class="nav-links">
+                <div id="navAuthArea"></div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="admin-layout">
+        <aside class="admin-sidebar">
+            <div class="admin-sidebar-title">Menu Utama</div>
+            <a href="dashboard.html" class="admin-nav-item">Dashboard & Pesanan</a>
+            <a href="produk.html" class="admin-nav-item">Kategori & Produk</a>
+            <a href="stok.html" class="admin-nav-item">Manajemen Stok</a>
+            <a href="laporan.html" class="admin-nav-item">Laporan Penjualan</a>
+            <a href="akun.html" class="admin-nav-item">Manajemen Akun</a>
+            <a href="struk.html" class="admin-nav-item active">Riwayat & Cetak Struk</a>
+            <div class="admin-sidebar-title">Operasional</div>
+            <a href="../pos/kasir.html" class="admin-nav-item">Buka Kasir POS</a>
+            <a href="../pos/pesanan-online.html" class="admin-nav-item">Pesanan Online</a>
+        </aside>
+        <main class="admin-content">
+            <div class="page-header">
+                <div>
+                    <h2>Riwayat & Cetak Ulang Struk</h2>
+                    <p style="color:var(--text-secondary);">Cari berdasarkan invoice atau tanggal. Kosongkan filter untuk transaksi terbaru.</p>
+                </div>
+            </div>
+            <div class="card" style="margin-bottom:1rem;">
+                <form id="receiptSearchForm" style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:end;">
+                    <div class="form-group" style="margin:0;">
+                        <label for="receiptInvoice">Nomor Invoice</label>
+                        <input type="search" id="receiptInvoice" class="form-control" placeholder="INV-POS-... atau INV-ON-...">
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label for="receiptDate">Tanggal (opsional)</label>
+                        <input type="date" id="receiptDate" class="form-control">
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label for="receiptType">Jenis</label>
+                        <select id="receiptType" class="form-control">
+                            <option value="">Semua</option><option value="online">Online</option><option value="offline">POS</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Cari Transaksi</button>
+                </form>
+            </div>
+            <div class="card">
+                <div class="table-wrap" style="box-shadow:none;">
+                    <table>
+                        <thead><tr><th>Invoice & Waktu</th><th>Pelanggan</th><th>Jenis</th><th>Status</th><th>Total</th><th>Aksi</th></tr></thead>
+                        <tbody id="receiptOrdersBody"><tr><td colspan="6">Memuat transaksi...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="receiptModal" class="modal-backdrop" onclick="if(event.target===this) this.classList.remove('open')">
+        <div class="modal-box" style="max-width:460px;">
+            <div class="modal-header">
+                <h3>Struk Transaksi</h3>
+                <button type="button" class="modal-close" onclick="document.getElementById('receiptModal').classList.remove('open')">×</button>
+            </div>
+            <div id="receiptPrintArea" class="receipt-box" style="font-family:'Courier New',monospace;background:#fff;padding:1rem;font-size:0.88rem;"></div>
+            <div class="no-print" style="display:flex;gap:0.5rem;margin-top:1rem;">
+                <button type="button" class="btn btn-primary" style="flex:1;" onclick="window.print()">Cetak Struk</button>
+                <button type="button" class="btn btn-secondary" onclick="document.getElementById('receiptModal').classList.remove('open')">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js?v=20261212-staffnav"></script>
+    <script>
+        const ReceiptAdmin = {
+            async init() {
+                const user = await Auth.init({ requireRoles: 'admin' });
+                if (!user) return;
+                await this.load();
+                document.getElementById('receiptSearchForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.load();
+                });
+            },
+            async load() {
+                const body = document.getElementById('receiptOrdersBody');
+                body.innerHTML = '<tr><td colspan="6">Memuat transaksi...</td></tr>';
+                const params = new URLSearchParams();
+                const invoice = document.getElementById('receiptInvoice').value.trim();
+                const date = document.getElementById('receiptDate').value;
+                const type = document.getElementById('receiptType').value;
+                if (invoice) params.set('no_invoice', invoice);
+                if (date) params.set('tanggal', date);
+                if (type) params.set('jenis_pesanan', type);
+                try {
+                    const res = await apiRequest(`/pesanan/index.php?${params}`);
+                    const orders = res.data || [];
+                    if (!orders.length) {
+                        body.innerHTML = '<tr><td colspan="6" style="text-align:center;">Transaksi tidak ditemukan.</td></tr>';
+                        return;
+                    }
+                    body.innerHTML = orders.map((order) => `
+                        <tr>
+                            <td><strong>${escapeHtml(order.no_invoice)}</strong><br><small>${formatTanggal(order.tgl_pesanan)}</small></td>
+                            <td>${escapeHtml(order.nama_pelanggan)}</td>
+                            <td>${order.jenis_pesanan === 'offline' ? 'POS' : 'Online'}</td>
+                            <td>${escapeHtml(order.status_pesanan)}</td>
+                            <td><strong>${formatRupiah(order.total_harga)}</strong></td>
+                            <td><button type="button" class="btn btn-secondary btn-sm" onclick="ReceiptAdmin.open(${order.id})">Cetak Ulang</button></td>
+                        </tr>
+                    `).join('');
+                } catch (err) {
+                    body.innerHTML = `<tr><td colspan="6">${escapeHtml(err.message)}</td></tr>`;
+                }
+            },
+            async open(id) {
+                try {
+                    const res = await apiRequest(`/pesanan/index.php?id=${id}`);
+                    const order = res.data;
+                    const items = (order.items || []).map((item) => `
+                        <div style="display:flex;justify-content:space-between;gap:0.5rem;margin-bottom:0.35rem;">
+                            <span>${escapeHtml(item.nama_produk)} (${item.qty}x)${item.catatan_khusus ? `<br><small>Catatan: ${escapeHtml(item.catatan_khusus)}</small>` : ''}</span>
+                            <span>${formatRupiah(item.subtotal)}</span>
+                        </div>
+                    `).join('');
+                    document.getElementById('receiptPrintArea').innerHTML = `
+                        <div style="text-align:center;"><strong>BATTER & CO. BAKERY</strong><br><small>Struk Transaksi</small></div>
+                        <hr style="border:0;border-top:1px dashed #333;margin:0.65rem 0;">
+                        <div>Invoice: ${escapeHtml(order.no_invoice)}</div>
+                        <div>Waktu: ${escapeHtml(formatTanggal(order.tgl_pesanan))}</div>
+                        <div>Pelanggan: ${escapeHtml(order.nama_pelanggan)}</div>
+                        ${order.telp_pelanggan ? `<div>Telepon: ${escapeHtml(order.telp_pelanggan)}</div>` : ''}
+                        ${order.alamat_pelanggan ? `<div>Alamat: ${escapeHtml(order.alamat_pelanggan)}</div>` : ''}
+                        <div>Kasir: ${escapeHtml(order.nama_karyawan || '-')}</div>
+                        <div>Jenis: ${order.jenis_pesanan === 'offline' ? 'POS' : 'Online'}</div>
+                        <div>Pembayaran: ${escapeHtml((order.payment_type || '-').toUpperCase())} (${escapeHtml(order.status_bayar || '-')})</div>
+                        <hr style="border:0;border-top:1px dashed #333;margin:0.65rem 0;">
+                        ${items}
+                        ${order.catatan_pesanan ? `<div style="margin-top:0.4rem;">Catatan: ${escapeHtml(order.catatan_pesanan)}</div>` : ''}
+                        <hr style="border:0;border-top:1px dashed #333;margin:0.65rem 0;">
+                        <div style="display:flex;justify-content:space-between;font-weight:bold;"><span>TOTAL</span><span>${formatRupiah(order.total_harga)}</span></div>
+                        <div style="text-align:center;margin-top:0.8rem;">Terima kasih atas pesanan Anda!</div>
+                    `;
+                    document.getElementById('receiptModal').classList.add('open');
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            },
+        };
+        document.addEventListener('DOMContentLoaded', () => ReceiptAdmin.init());
+    </script>
+</body>
+</html>

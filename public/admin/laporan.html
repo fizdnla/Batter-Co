@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Laporan Penjualan — Batter & Co.</title>
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/style.css?v=20261212-staffnav">
     <link rel="stylesheet" href="../assets/css/admin.css">
     <style>
         @media print {
@@ -21,12 +21,11 @@
     </style>
 </head>
 <body>
-    <header class="navbar">
+    <header class="navbar staff-navbar">
         <div class="navbar-inner">
             <a href="dashboard.html" class="brand">Batter <span>& Co.</span> <small style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">Admin</small></a>
             <nav class="nav-links">
-                <a href="../index.html" class="nav-link">Lihat Toko</a>
-                <div id="navAuthArea" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;"></div>
+                <div id="navAuthArea"></div>
             </nav>
         </div>
     </header>
@@ -38,8 +37,11 @@
             <a href="produk.html" class="admin-nav-item">Kategori & Produk</a>
             <a href="stok.html" class="admin-nav-item">Manajemen Stok</a>
             <a href="laporan.html" class="admin-nav-item active">Laporan Penjualan</a>
+            <a href="akun.html" class="admin-nav-item">Manajemen Akun</a>
+            <a href="struk.html" class="admin-nav-item">Riwayat & Cetak Struk</a>
             <div class="admin-sidebar-title">Operasional</div>
             <a href="../pos/kasir.html" class="admin-nav-item">Buka Kasir POS</a>
+            <a href="../pos/pesanan-online.html" class="admin-nav-item">Pesanan Online</a>
         </aside>
 
         <main class="admin-content">
@@ -48,7 +50,10 @@
                     <h2>Laporan Penjualan & Rekap Tutup Kasir</h2>
                     <p style="color:var(--text-secondary);font-size:0.9rem;">Rekap pemasukan terverifikasi (Settlement) per channel dan metode pembayaran.</p>
                 </div>
-                <button type="button" class="btn btn-primary no-print" onclick="window.print()">Cetak Laporan</button>
+                <div class="no-print" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-secondary" onclick="ReportAdmin.exportCsv()">Ekspor CSV</button>
+                    <button type="button" class="btn btn-primary" onclick="window.print()">Cetak Laporan</button>
+                </div>
             </div>
 
             <!-- Filter Laporan -->
@@ -109,6 +114,23 @@
                         <div class="stat-label">E-Wallet</div>
                         <div class="stat-value" id="payEwallet" style="font-size:1.2rem;">Rp 0</div>
                     </div>
+                    <div class="stat-card" style="background:var(--bg-main);box-shadow:none;">
+                        <div class="stat-label">Midtrans / Lainnya</div>
+                        <div class="stat-value" id="payMidtrans" style="font-size:1.2rem;">Rp 0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-bottom:1.5rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.85rem;">
+                    <h3>Riwayat Shift Kasir</h3>
+                    <button type="button" class="btn btn-secondary btn-sm no-print" onclick="ReportAdmin.loadShifts()">Muat Ulang Shift</button>
+                </div>
+                <div class="table-wrap" style="box-shadow:none;">
+                    <table>
+                        <thead><tr><th>Kasir</th><th>Dibuka</th><th>Ditutup</th><th>Modal Awal</th><th>Kas Seharusnya</th><th>Kas Dihitung</th><th>Selisih</th><th>Status</th></tr></thead>
+                        <tbody id="shiftReportBody"><tr><td colspan="8">Memuat riwayat shift...</td></tr></tbody>
+                    </table>
                 </div>
             </div>
 
@@ -137,7 +159,7 @@
     </div>
 
     <script src="../assets/js/api.js"></script>
-    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/auth.js?v=20261212-staffnav"></script>
     <script>
         const ReportAdmin = {
             getTodayYMD() {
@@ -152,7 +174,7 @@
                 const user = await Auth.init({ requireRoles: 'admin' });
                 if (!user) return;
                 document.getElementById('repTanggal').value = this.getTodayYMD();
-                await this.loadReport();
+                await Promise.all([this.loadReport(), this.loadShifts()]);
             },
 
             setToday() {
@@ -187,6 +209,7 @@
                     let qrisTotal = 0;
                     let transferTotal = 0;
                     let ewalletTotal = 0;
+                    let midtransTotal = 0;
 
                     orders.forEach((o) => {
                         const val = Number(o.total_harga);
@@ -199,6 +222,7 @@
                         else if (o.payment_type === 'qris_toko') qrisTotal += val;
                         else if (o.payment_type === 'transfer') transferTotal += val;
                         else if (o.payment_type === 'ewallet') ewalletTotal += val;
+                        else midtransTotal += val;
                     });
 
                     document.getElementById('repTotalOmzet').textContent = formatRupiah(totalOmzet);
@@ -210,6 +234,7 @@
                     document.getElementById('payQris').textContent = formatRupiah(qrisTotal);
                     document.getElementById('payTransfer').textContent = formatRupiah(transferTotal);
                     document.getElementById('payEwallet').textContent = formatRupiah(ewalletTotal);
+                    document.getElementById('payMidtrans').textContent = formatRupiah(midtransTotal);
 
                     if (orders.length === 0) {
                         tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-secondary);">Belum ada transaksi lunas pada periode ini.</td></tr>`;
@@ -231,6 +256,57 @@
                         .join('');
                 } catch (err) {
                     tbody.innerHTML = `<tr><td colspan="6">${escapeHtml(err.message)}</td></tr>`;
+                }
+            },
+
+            async exportCsv() {
+                const params = new URLSearchParams();
+                const tanggal = document.getElementById('repTanggal').value;
+                const jenis = document.getElementById('repJenis').value;
+                if (tanggal) params.set('tanggal', tanggal);
+                if (jenis) params.set('jenis_pesanan', jenis);
+                try {
+                    const response = await fetch(`${API_BASE}/reports/export.php?${params.toString()}`, {
+                        credentials: 'same-origin',
+                    });
+                    if (!response.ok) {
+                        const result = await response.json();
+                        throw new Error(result.message || 'Ekspor laporan gagal.');
+                    }
+                    const blob = await response.blob();
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = `laporan-penjualan-${tanggal || this.getTodayYMD()}.csv`;
+                    link.click();
+                    URL.revokeObjectURL(link.href);
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            },
+
+            async loadShifts() {
+                const tbody = document.getElementById('shiftReportBody');
+                try {
+                    const res = await apiRequest('/pos/shift.php');
+                    const shifts = res.data?.shifts || [];
+                    if (!shifts.length) {
+                        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada riwayat shift kasir.</td></tr>';
+                        return;
+                    }
+                    tbody.innerHTML = shifts.map((shift) => `
+                        <tr>
+                            <td>${escapeHtml(shift.nama_karyawan)}</td>
+                            <td>${formatTanggal(shift.dibuka_pada)}</td>
+                            <td>${shift.ditutup_pada ? formatTanggal(shift.ditutup_pada) : '-'}</td>
+                            <td>${formatRupiah(shift.modal_awal)}</td>
+                            <td>${formatRupiah(shift.kas_seharusnya ?? shift.kas_teoritis)}</td>
+                            <td>${shift.kas_dihitung === null ? '-' : formatRupiah(shift.kas_dihitung)}</td>
+                            <td>${shift.selisih_kas === null ? '-' : formatRupiah(shift.selisih_kas)}</td>
+                            <td>${shift.status_shift === 'berjalan' ? 'Berjalan' : 'Ditutup'}</td>
+                        </tr>
+                    `).join('');
+                } catch (err) {
+                    tbody.innerHTML = `<tr><td colspan="8">${escapeHtml(err.message)}</td></tr>`;
                 }
             },
         };

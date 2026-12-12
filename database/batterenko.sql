@@ -43,7 +43,8 @@ CREATE TABLE `Detail_Keranjang` (
   `id` int PRIMARY KEY AUTO_INCREMENT,
   `keranjang_id` int NOT NULL,
   `produk_id` int NOT NULL,
-  `qty` int NOT NULL DEFAULT 1
+  `qty` int NOT NULL DEFAULT 1,
+  `catatan_khusus` text
 );
 
 CREATE TABLE `Pesanan` (
@@ -55,6 +56,11 @@ CREATE TABLE `Pesanan` (
   `tgl_pesanan` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `status_pesanan` ENUM ('menunggu_pembayaran', 'diproses', 'dikirim', 'selesai', 'dibatalkan') NOT NULL DEFAULT 'menunggu_pembayaran',
   `total_harga` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `nama_penerima` varchar(255),
+  `telp_penerima` varchar(20),
+  `metode_penerimaan` ENUM ('diantar', 'diambil') NOT NULL DEFAULT 'diantar',
+  `alamat_pengiriman` text,
+  `shift_id` int,
   `catatan_pesanan` text COMMENT 'Jadwal kirim/ambil atau catatan umum pesanan',
   `alasan_batal` text COMMENT 'Audit alasan jika dibatalkan pelanggan atau intervensi Admin',
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
@@ -76,9 +82,24 @@ CREATE TABLE `Pembayaran` (
   `pesanan_id` int UNIQUE NOT NULL,
   `gateway_trx_id` varchar(255),
   `payment_type` varchar(100) COMMENT 'Contoh: qris, bank_transfer, atau cash (untuk POS)',
-  `status_bayar` ENUM ('pending', 'settlement', 'expire', 'cancel') NOT NULL DEFAULT 'pending',
+  `status_bayar` ENUM ('pending', 'settlement', 'expire', 'cancel', 'refund') NOT NULL DEFAULT 'pending',
   `payment_url` varchar(255),
   `tgl_bayar` datetime,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE `Kasir_Shift` (
+  `id` int PRIMARY KEY AUTO_INCREMENT,
+  `karyawan_id` int NOT NULL,
+  `dibuka_pada` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `modal_awal` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `ditutup_pada` datetime,
+  `kas_seharusnya` decimal(12,2),
+  `kas_dihitung` decimal(12,2),
+  `selisih_kas` decimal(12,2),
+  `catatan` text,
+  `status_shift` ENUM ('berjalan', 'ditutup') NOT NULL DEFAULT 'berjalan',
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
@@ -123,6 +144,8 @@ ALTER TABLE `Pesanan` ADD FOREIGN KEY (`karyawan_id`) REFERENCES `Users` (`id`);
 ALTER TABLE `Detail_Pesanan` ADD FOREIGN KEY (`pesanan_id`) REFERENCES `Pesanan` (`id`);
 ALTER TABLE `Detail_Pesanan` ADD FOREIGN KEY (`produk_id`) REFERENCES `Produk` (`id`);
 ALTER TABLE `Pembayaran` ADD FOREIGN KEY (`pesanan_id`) REFERENCES `Pesanan` (`id`);
+ALTER TABLE `Kasir_Shift` ADD FOREIGN KEY (`karyawan_id`) REFERENCES `Users` (`id`);
+ALTER TABLE `Pesanan` ADD FOREIGN KEY (`shift_id`) REFERENCES `Kasir_Shift` (`id`);
 ALTER TABLE `Log_Pergerakan_Stok` ADD FOREIGN KEY (`produk_id`) REFERENCES `Produk` (`id`);
 ALTER TABLE `Log_Pergerakan_Stok` ADD FOREIGN KEY (`karyawan_id`) REFERENCES `Users` (`id`);
 ALTER TABLE `Wishlist` ADD FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`);

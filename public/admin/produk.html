@@ -4,16 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kategori & Produk — Batter & Co.</title>
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/style.css?v=20261212-staffnav">
     <link rel="stylesheet" href="../assets/css/admin.css">
 </head>
 <body>
-    <header class="navbar">
+    <header class="navbar staff-navbar">
         <div class="navbar-inner">
             <a href="dashboard.html" class="brand">Batter <span>& Co.</span> <small style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">Admin</small></a>
             <nav class="nav-links">
-                <a href="../index.html" class="nav-link">Lihat Toko</a>
-                <div id="navAuthArea" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;"></div>
+                <div id="navAuthArea"></div>
             </nav>
         </div>
     </header>
@@ -25,8 +24,11 @@
             <a href="produk.html" class="admin-nav-item active">Kategori & Produk</a>
             <a href="stok.html" class="admin-nav-item">Manajemen Stok</a>
             <a href="laporan.html" class="admin-nav-item">Laporan Penjualan</a>
+            <a href="akun.html" class="admin-nav-item">Manajemen Akun</a>
+            <a href="struk.html" class="admin-nav-item">Riwayat & Cetak Struk</a>
             <div class="admin-sidebar-title">Operasional</div>
             <a href="../pos/kasir.html" class="admin-nav-item">Buka Kasir POS</a>
+            <a href="../pos/pesanan-online.html" class="admin-nav-item">Pesanan Online</a>
         </aside>
 
         <main class="admin-content">
@@ -156,7 +158,7 @@
     </div>
 
     <script src="../assets/js/api.js"></script>
-    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/auth.js?v=20261212-staffnav"></script>
     <script>
         const ProductAdmin = {
             categories: [],

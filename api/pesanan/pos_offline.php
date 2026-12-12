@@ -39,6 +39,21 @@ $db = (new Database())->getConnection();
 try {
     $db->beginTransaction();
 
+    $stmtShift = $db->prepare("
+        SELECT id
+        FROM kasir_shift
+        WHERE karyawan_id = :karyawan_id AND status_shift = 'berjalan'
+        ORDER BY id DESC
+        LIMIT 1
+        FOR UPDATE
+    ");
+    $stmtShift->execute(['karyawan_id' => $staff['id']]);
+    $activeShift = $stmtShift->fetch();
+    if (!$activeShift) {
+        $db->rollBack();
+        sendJson(false, 'Buka shift kasir sebelum mencatat transaksi POS.', null, 409);
+    }
+
     $stmtGetProduk = $db->prepare("
         SELECT id, nama_produk, harga, stok_ready, tipe
         FROM produk
@@ -49,6 +64,7 @@ try {
     $validatedItems = [];
     $totalHarga = 0.0;
 
+    $groupedItems = [];
     foreach ($itemsInput as $row) {
         $produkId = (int) ($row['produk_id'] ?? 0);
         $qty = (int) ($row['qty'] ?? 0);
@@ -59,6 +75,19 @@ try {
             sendJson(false, 'Data produk atau kuantitas item POS tidak valid.', null, 400);
         }
 
+        if (!isset($groupedItems[$produkId])) {
+            $groupedItems[$produkId] = [
+                'qty' => 0,
+                'catatan_khusus' => $catatanKhusus,
+            ];
+        }
+        $groupedItems[$produkId]['qty'] += $qty;
+        if ($catatanKhusus !== '') {
+            $groupedItems[$produkId]['catatan_khusus'] = $catatanKhusus;
+        }
+    }
+
+    foreach ($groupedItems as $produkId => $group) {
         $stmtGetProduk->execute(['id' => $produkId]);
         $produk = $stmtGetProduk->fetch();
 
@@ -67,6 +96,7 @@ try {
             sendJson(false, "Produk dengan ID {$produkId} tidak ditemukan.", null, 404);
         }
 
+        $qty = (int) $group['qty'];
         if ($produk['tipe'] === 'ready_stock' && (int) $produk['stok_ready'] < $qty) {
             $db->rollBack();
             sendJson(false, "Stok {$produk['nama_produk']} tidak mencukupi (tersisa {$produk['stok_ready']}).", null, 400);
@@ -83,7 +113,7 @@ try {
             'qty'            => $qty,
             'harga_satuan'   => $hargaSatuan,
             'subtotal'       => $subtotal,
-            'catatan_khusus' => $catatanKhusus !== '' ? $catatanKhusus : null,
+            'catatan_khusus' => $group['catatan_khusus'] !== '' ? $group['catatan_khusus'] : null,
         ];
     }
 
@@ -93,10 +123,10 @@ try {
     $stmtPesanan = $db->prepare("
         INSERT INTO pesanan (
             no_invoice, user_id, karyawan_id, jenis_pesanan, tgl_pesanan,
-            status_pesanan, total_harga, catatan_pesanan, created_at, updated_at
+            status_pesanan, total_harga, shift_id, catatan_pesanan, created_at, updated_at
         ) VALUES (
             :no_invoice, :user_id, :karyawan_id, 'offline', NOW(),
-            :status_pesanan, :total_harga, :catatan_pesanan, NOW(), NOW()
+            :status_pesanan, :total_harga, :shift_id, :catatan_pesanan, NOW(), NOW()
         )
     ");
     $stmtPesanan->execute([
@@ -105,6 +135,7 @@ try {
         'karyawan_id'     => $staff['id'],
         'status_pesanan'  => $statusPesanan,
         'total_harga'     => $totalHarga,
+        'shift_id'        => $activeShift['id'],
         'catatan_pesanan' => $catatanPesanan !== '' ? $catatanPesanan : null,
     ]);
 
@@ -175,6 +206,7 @@ try {
         'status_pesanan' => $statusPesanan,
         'payment_type'   => $paymentType,
         'status_bayar'   => 'settlement',
+        'shift_id'       => (int) $activeShift['id'],
         'total_harga'    => $totalHarga,
         'items'          => $validatedItems,
     ], 201);

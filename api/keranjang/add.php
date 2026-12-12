@@ -18,6 +18,7 @@ $user = requireRole('pelanggan');
 $input = !empty($_POST) ? $_POST : getJsonInput();
 $produkId = (int) ($input['produk_id'] ?? 0);
 $qty = (int) ($input['qty'] ?? 1);
+$catatanKhusus = trim((string) ($input['catatan_khusus'] ?? ''));
 
 if ($produkId <= 0 || $qty <= 0) {
     sendJson(false, 'Produk dan jumlah valid wajib diisi.', null, 400);
@@ -83,20 +84,27 @@ try {
     }
 
     if ($existingItem) {
-        $stmtUpd = $db->prepare("UPDATE detail_keranjang SET qty = :qty WHERE id = :id");
+        $stmtUpd = $db->prepare("
+            UPDATE detail_keranjang
+            SET qty = :qty,
+                catatan_khusus = :catatan_khusus
+            WHERE id = :id
+        ");
         $stmtUpd->execute([
             'qty' => $qtyBaru,
+            'catatan_khusus' => $catatanKhusus !== '' ? $catatanKhusus : null,
             'id'  => $existingItem['id'],
         ]);
     } else {
         $stmtIns = $db->prepare("
-            INSERT INTO detail_keranjang (keranjang_id, produk_id, qty)
-            VALUES (:keranjang_id, :produk_id, :qty)
+            INSERT INTO detail_keranjang (keranjang_id, produk_id, qty, catatan_khusus)
+            VALUES (:keranjang_id, :produk_id, :qty, :catatan_khusus)
         ");
         $stmtIns->execute([
             'keranjang_id' => $keranjangId,
             'produk_id'    => $produkId,
             'qty'          => $qtyBaru,
+            'catatan_khusus' => $catatanKhusus !== '' ? $catatanKhusus : null,
         ]);
     }
 

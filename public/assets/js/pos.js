@@ -2,15 +2,20 @@
 
 const PosApp = {
     produkList: [],
+    memberList: [],
     cart: [],
     selectedKategori: '',
     searchQuery: '',
     paymentType: 'cash',
+    activeShift: null,
+    currentUserRole: null,
 
     async init() {
         const user = await Auth.init({ requireRoles: ['admin', 'karyawan'] });
         if (!user) return;
 
+        this.currentUserRole = user.role;
+        await this.loadShift();
         await this.loadCategories();
         await this.loadProducts();
         this.bindEvents();
@@ -42,6 +47,15 @@ const PosApp = {
         const cashInput = document.getElementById('posCashReceived');
         if (cashInput) {
             cashInput.addEventListener('input', () => this.updateChangeDisplay());
+        }
+
+        const memberInput = document.getElementById('posMemberSearch');
+        if (memberInput) {
+            let timer;
+            memberInput.addEventListener('input', () => {
+                clearTimeout(timer);
+                timer = setTimeout(() => this.searchMembers(memberInput.value.trim()), 280);
+            });
         }
     },
 
@@ -175,8 +189,14 @@ const PosApp = {
         this.cart = [];
         const cashInput = document.getElementById('posCashReceived');
         const noteInput = document.getElementById('posOrderNote');
+        const memberInput = document.getElementById('posMemberSearch');
+        const memberId = document.getElementById('posMemberId');
+        const memberResults = document.getElementById('posMemberResults');
         if (cashInput) cashInput.value = '';
         if (noteInput) noteInput.value = '';
+        if (memberInput) memberInput.value = '';
+        if (memberId) memberId.value = '';
+        if (memberResults) memberResults.style.display = 'none';
         this.renderCart();
     },
 
@@ -239,8 +259,189 @@ const PosApp = {
             .join('');
 
         totalEl.textContent = formatRupiah(this.getTotal());
-        if (btnSubmit) btnSubmit.disabled = false;
+        if (btnSubmit) btnSubmit.disabled = !this.activeShift;
         this.updateChangeDisplay();
+    },
+
+    async loadShift() {
+        const panel = document.getElementById('posShiftPanel');
+        if (!panel) return;
+        try {
+            const res = await apiRequest('/pos/shift.php');
+            this.activeShift = res.data?.active_shift || null;
+            this.renderShiftPanel();
+            this.renderCart();
+        } catch (err) {
+            this.activeShift = null;
+            panel.innerHTML = `<span style="color:var(--danger);">${escapeHtml(err.message)}</span>`;
+            this.renderCart();
+        }
+    },
+
+    renderShiftPanel() {
+        const panel = document.getElementById('posShiftPanel');
+        if (!panel) return;
+        if (!this.activeShift) {
+            if (this.currentUserRole === 'admin') {
+                panel.innerHTML = `
+                    <strong>Shift belum dibuka</strong>
+                    <small style="display:block;color:var(--text-secondary);margin-top:0.35rem;">
+                        Shift hanya dapat dibuka oleh karyawan/kasir. Admin dapat menutup shift admin yang masih berjalan.
+                    </small>
+                `;
+                return;
+            }
+            panel.innerHTML = `
+                <strong>Shift belum dibuka</strong>
+                <div style="display:flex;gap:0.5rem;align-items:end;margin-top:0.5rem;flex-wrap:wrap;">
+                    <div class="form-group" style="margin:0;flex:1;min-width:140px;">
+                        <label for="shiftOpeningCash" style="font-size:0.78rem;">Modal awal kas (Rp)</label>
+                        <input type="number" id="shiftOpeningCash" class="form-control" min="0" step="1" value="0">
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="PosApp.openShift()">Buka Shift</button>
+                </div>
+                <small style="display:block;color:var(--text-secondary);margin-top:0.4rem;">Transaksi POS hanya dapat dibuat selama shift berjalan.</small>
+            `;
+            return;
+        }
+
+        panel.innerHTML = `
+            <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                <div>
+                    <strong>Shift berjalan</strong>
+                    <div style="font-size:0.8rem;color:var(--text-secondary);">Dibuka ${formatTanggal(this.activeShift.dibuka_pada)} · Modal ${formatRupiah(this.activeShift.modal_awal)}</div>
+                    <div style="font-size:0.8rem;color:var(--text-secondary);">Kas seharusnya: <strong>${formatRupiah(this.activeShift.kas_teoritis)}</strong></div>
+                </div>
+                <button type="button" class="btn btn-danger btn-sm" onclick="PosApp.closeShift()">Tutup Shift</button>
+            </div>
+        `;
+    },
+
+    async openShift() {
+        const modalAwal = document.getElementById('shiftOpeningCash')?.value || '';
+        try {
+            const res = await apiRequest('/pos/shift.php', {
+                method: 'POST',
+                body: { action: 'open', modal_awal: modalAwal },
+            });
+            showToast(res.message, 'success');
+            await this.loadShift();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    },
+
+    async closeShift() {
+        if (this.cart.length > 0) {
+            showToast('Selesaikan atau kosongkan keranjang POS sebelum menutup shift.', 'error');
+            return;
+        }
+        const counted = prompt('Masukkan jumlah kas fisik saat shift ditutup (Rupiah):');
+        if (counted === null) return;
+        if (!/^\d+$/.test(counted.trim())) {
+            showToast('Jumlah kas harus berupa angka Rupiah bulat.', 'error');
+            return;
+        }
+        const note = prompt('Catatan penutupan shift (opsional):') || '';
+        try {
+            const res = await apiRequest('/pos/shift.php', {
+                method: 'POST',
+                body: { action: 'close', kas_dihitung: counted.trim(), catatan: note.trim() },
+            });
+            showToast(`${res.message} Kas seharusnya ${formatRupiah(res.data.kas_seharusnya)}, dihitung ${formatRupiah(res.data.kas_dihitung)}, selisih ${formatRupiah(res.data.selisih_kas)}.`, 'success');
+            await this.loadShift();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    },
+
+    async searchMembers(query) {
+        const results = document.getElementById('posMemberResults');
+        if (!results) return;
+        if (!query) {
+            results.style.display = 'none';
+            results.innerHTML = '';
+            return;
+        }
+        try {
+            const res = await apiRequest(`/users/index.php?q=${encodeURIComponent(query)}&role=pelanggan&active=1`);
+            const members = res.data || [];
+            this.memberList = members;
+            if (!members.length) {
+                results.innerHTML = '<div style="padding:0.65rem;color:var(--text-secondary);">Member tidak ditemukan.</div>';
+            } else {
+                results.innerHTML = members.map((m) => `
+                    <button type="button" style="display:block;width:100%;text-align:left;padding:0.65rem;border:none;border-bottom:1px solid var(--border);background:#fff;cursor:pointer;" onclick="PosApp.selectMember(${m.id})">
+                        <strong>${escapeHtml(m.nama)}</strong><br>
+                        <small>${escapeHtml(m.email)}${m.no_telp ? ` • ${escapeHtml(m.no_telp)}` : ''}</small>
+                    </button>
+                `).join('');
+            }
+            results.style.display = 'block';
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    },
+
+    selectMember(id) {
+        const member = this.memberList.find((m) => Number(m.id) === Number(id));
+        if (!member) return;
+        const nama = member.nama;
+        const phone = member.no_telp || '';
+        document.getElementById('posMemberId').value = id;
+        document.getElementById('posMemberSearch').value = `${nama}${phone ? ` • ${phone}` : ''}`;
+        document.getElementById('posMemberResults').style.display = 'none';
+        showToast(`Member ${nama} terhubung ke pesanan.`, 'success');
+    },
+
+    async openHistory() {
+        const modal = document.getElementById('posHistoryModal');
+        const body = document.getElementById('posHistoryBody');
+        if (!modal || !body) return;
+        modal.classList.add('open');
+        body.innerHTML = 'Memuat transaksi...';
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        try {
+            const res = await apiRequest(`/pesanan/index.php?jenis_pesanan=offline&tanggal=${y}-${m}-${d}`);
+            const orders = res.data || [];
+            if (!orders.length) {
+                body.innerHTML = '<div class="card empty-state">Belum ada transaksi POS hari ini.</div>';
+                return;
+            }
+            body.innerHTML = orders.map((trx) => `
+                <div style="display:flex;justify-content:space-between;gap:0.75rem;align-items:center;border-bottom:1px solid var(--border);padding:0.75rem 0;">
+                    <div>
+                        <strong>${escapeHtml(trx.no_invoice)}</strong><br>
+                        <small>${formatTanggal(trx.tgl_pesanan)} • ${escapeHtml(trx.nama_pelanggan)} • ${escapeHtml(trx.payment_type || '-').toUpperCase()}</small>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:0.6rem;">
+                        <strong style="color:var(--accent);">${formatRupiah(trx.total_harga)}</strong>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="PosApp.reprintReceipt(${trx.id})">Cetak Ulang</button>
+                    </div>
+                </div>
+            `).join('');
+        } catch (err) {
+            body.innerHTML = `<div class="card empty-state">${escapeHtml(err.message)}</div>`;
+        }
+    },
+
+    async reprintReceipt(orderId) {
+        try {
+            const res = await apiRequest(`/pesanan/index.php?id=${orderId}`);
+            const trx = res.data;
+            this.showReceipt({
+                no_invoice: trx.no_invoice,
+                kasir: trx.nama_karyawan || 'Kasir',
+                payment_type: trx.payment_type || 'cash',
+                total_harga: Number(trx.total_harga),
+                items: trx.items || [],
+            }, 0);
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
     },
 
     async submitTransaction() {
@@ -261,6 +462,7 @@ const PosApp = {
             const payload = {
                 payment_type: this.paymentType,
                 catatan_pesanan: document.getElementById('posOrderNote')?.value || '',
+                user_id: Number(document.getElementById('posMemberId')?.value || 0) || null,
                 items: this.cart.map((c) => ({
                     produk_id: c.produk_id,
                     qty: c.qty,
@@ -277,6 +479,7 @@ const PosApp = {
             this.showReceipt(res.data, cashReceived);
             this.clearCart();
             await this.loadProducts();
+            await this.loadShift();
         } catch (err) {
             showToast(err.message, 'error');
         } finally {

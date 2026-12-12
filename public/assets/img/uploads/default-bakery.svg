@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <rect width="800" height="600" fill="#f2ece3"/>
+  <circle cx="400" cy="250" r="120" fill="#e6dcd1"/>
+  <path d="M285 225c35-65 195-65 230 0l-25 145H310z" fill="#c86d3b"/>
+  <path d="M325 220c20 28 130 28 150 0M340 260c18 24 102 24 120 0M355 300c14 18 76 18 90 0" fill="none" stroke="#f7efe4" stroke-width="18" stroke-linecap="round"/>
+  <text x="400" y="460" font-family="Georgia, serif" font-size="54" font-weight="700" text-anchor="middle" fill="#6b584c">Batter &amp; Co.</text>
+  <text x="400" y="510" font-family="sans-serif" font-size="24" text-anchor="middle" fill="#9a8878">Artisan Bakery</text>
+</svg>

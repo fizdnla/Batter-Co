@@ -59,11 +59,15 @@ const Auth = {
         if (this.user.role === 'admin') {
             roleShortcuts = `
                 <a href="${PUBLIC_BASE}/admin/dashboard.html" class="nav-link">Dashboard Admin</a>
+                <a href="${PUBLIC_BASE}/pos/pesanan-online.html" class="nav-link">Pesanan Online</a>
                 <a href="${PUBLIC_BASE}/pos/kasir.html" class="nav-link">Kasir POS</a>
+                <a href="${PUBLIC_BASE}/index.html" class="nav-link">Lihat Toko</a>
             `;
         } else if (this.user.role === 'karyawan') {
             roleShortcuts = `
+                <a href="${PUBLIC_BASE}/pos/pesanan-online.html" class="nav-link">Pesanan Online</a>
                 <a href="${PUBLIC_BASE}/pos/kasir.html" class="nav-link">Kasir POS</a>
+                <a href="${PUBLIC_BASE}/index.html" class="nav-link">Lihat Toko</a>
             `;
         } else {
             roleShortcuts = `
@@ -71,6 +75,7 @@ const Auth = {
                     Keranjang <span class="badge-count" id="navCartBadge">0</span>
                 </a>
                 <a href="${PUBLIC_BASE}/pesanan.html" class="nav-link">Pesanan Saya</a>
+                <a href="${PUBLIC_BASE}/profil.html" class="nav-link">Profil</a>
             `;
         }
 

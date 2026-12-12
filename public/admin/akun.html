@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen Akun - Batter & Co.</title>
+    <link rel="stylesheet" href="../assets/css/style.css?v=20261212-staffnav">
+    <link rel="stylesheet" href="../assets/css/admin.css">
+</head>
+<body>
+    <header class="navbar staff-navbar">
+        <div class="navbar-inner">
+            <a href="dashboard.html" class="brand">Batter <span>& Co.</span> <small style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">Admin</small></a>
+            <nav class="nav-links">
+                <div id="navAuthArea"></div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="admin-layout">
+        <aside class="admin-sidebar">
+            <div class="admin-sidebar-title">Menu Utama</div>
+            <a href="dashboard.html" class="admin-nav-item">Dashboard & Pesanan</a>
+            <a href="produk.html" class="admin-nav-item">Kategori & Produk</a>
+            <a href="stok.html" class="admin-nav-item">Manajemen Stok</a>
+            <a href="laporan.html" class="admin-nav-item">Laporan Penjualan</a>
+            <a href="akun.html" class="admin-nav-item active">Manajemen Akun</a>
+            <a href="struk.html" class="admin-nav-item">Riwayat & Cetak Struk</a>
+            <div class="admin-sidebar-title">Operasional</div>
+            <a href="../pos/kasir.html" class="admin-nav-item">Buka Kasir POS</a>
+            <a href="../pos/pesanan-online.html" class="admin-nav-item">Pesanan Online</a>
+        </aside>
+        <main class="admin-content">
+            <div class="page-header">
+                <div><h2>Manajemen Akun Pengguna</h2><p style="color:var(--text-secondary);font-size:0.9rem;">Tambah staf, reset password, dan kelola status akun.</p></div>
+                <button type="button" class="btn btn-primary" onclick="AccountAdmin.openCreateModal()">+ Tambah Akun</button>
+            </div>
+            <div class="card">
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1rem;">
+                    <input type="search" id="accountSearch" class="form-control" style="width:260px;" placeholder="Cari nama, email, atau telepon..." oninput="AccountAdmin.loadAccounts()">
+                    <select id="accountRoleFilter" class="form-control" style="width:auto;" onchange="AccountAdmin.loadAccounts()">
+                        <option value="">Semua Role</option><option value="admin">Admin</option><option value="karyawan">Karyawan</option><option value="pelanggan">Pelanggan</option>
+                    </select>
+                </div>
+                <div class="table-wrap" style="box-shadow:none;">
+                    <table>
+                        <thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Telepon</th><th>Status</th><th>Aksi</th></tr></thead>
+                        <tbody id="accountTableBody"><tr><td colspan="6">Memuat akun...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="accountCreateModal" class="modal-backdrop" onclick="if(event.target===this) this.classList.remove('open')">
+        <div class="modal-box">
+            <div class="modal-header"><h3>Tambah Akun Baru</h3><button type="button" class="modal-close" onclick="document.getElementById('accountCreateModal').classList.remove('open')">×</button></div>
+            <form id="accountCreateForm" onsubmit="AccountAdmin.createAccount(event)">
+                <div class="form-group"><label for="accountName">Nama Lengkap</label><input type="text" id="accountName" class="form-control" required></div>
+                <div class="form-group"><label for="accountEmail">Email</label><input type="email" id="accountEmail" class="form-control" required></div>
+                <div class="form-group"><label for="accountPassword">Password (minimal 6 karakter)</label><input type="password" id="accountPassword" class="form-control" minlength="6" required></div>
+                <div class="form-group"><label for="accountRole">Role</label><select id="accountRole" class="form-control"><option value="karyawan">Karyawan</option><option value="pelanggan">Pelanggan</option><option value="admin">Admin</option></select></div>
+                <div class="form-group"><label for="accountPhone">Nomor Telepon</label><input type="text" id="accountPhone" class="form-control"></div>
+                <button type="submit" class="btn btn-primary btn-block">Simpan Akun</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="accountResetModal" class="modal-backdrop" onclick="if(event.target===this) this.classList.remove('open')">
+        <div class="modal-box" style="max-width:420px;">
+            <div class="modal-header"><h3>Reset Password</h3><button type="button" class="modal-close" onclick="document.getElementById('accountResetModal').classList.remove('open')">×</button></div>
+            <form onsubmit="AccountAdmin.resetPassword(event)">
+                <input type="hidden" id="resetAccountId">
+                <div class="form-group"><label for="resetPassword">Password Baru</label><input type="password" id="resetPassword" class="form-control" minlength="6" required></div>
+                <button type="submit" class="btn btn-primary btn-block">Reset Password</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js?v=20261212-staffnav"></script>
+    <script>
+        const AccountAdmin = {
+            async init() {
+                const user = await Auth.init({ requireRoles: 'admin' });
+                if (!user) return;
+                await this.loadAccounts();
+            },
+            openCreateModal() {
+                document.getElementById('accountCreateForm').reset();
+                document.getElementById('accountCreateModal').classList.add('open');
+            },
+            async loadAccounts() {
+                const tbody = document.getElementById('accountTableBody');
+                try {
+                    const q = document.getElementById('accountSearch').value.trim();
+                    const role = document.getElementById('accountRoleFilter').value;
+                    const params = new URLSearchParams();
+                    if (q) params.set('q', q);
+                    if (role) params.set('role', role);
+                    const res = await apiRequest(`/users/index.php?${params}`);
+                    const users = res.data || [];
+                    tbody.innerHTML = users.length ? users.map((u) => `
+                        <tr>
+                            <td><strong>${escapeHtml(u.nama)}</strong></td><td>${escapeHtml(u.email)}</td>
+                            <td><span class="badge">${escapeHtml(u.role)}</span></td><td>${escapeHtml(u.no_telp || '-')}</td>
+                            <td><span class="badge ${u.deleted_at ? 'badge-cancel' : 'badge-done'}">${u.deleted_at ? 'Nonaktif' : 'Aktif'}</span></td>
+                            <td style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="AccountAdmin.openReset(${u.id})">Reset Password</button>
+                                <button type="button" class="btn ${u.deleted_at ? 'btn-success' : 'btn-danger'} btn-sm" onclick="AccountAdmin.toggleActive(${u.id}, ${u.deleted_at ? 'true' : 'false'})">${u.deleted_at ? 'Aktifkan' : 'Nonaktifkan'}</button>
+                            </td>
+                        </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;">Tidak ada akun ditemukan.</td></tr>';
+                } catch (err) {
+                    tbody.innerHTML = `<tr><td colspan="6">${escapeHtml(err.message)}</td></tr>`;
+                }
+            },
+            async createAccount(e) {
+                e.preventDefault();
+                try {
+                    const res = await apiRequest('/users/index.php', {
+                        method: 'POST',
+                        body: { action: 'create', nama: document.getElementById('accountName').value.trim(), email: document.getElementById('accountEmail').value.trim(), password: document.getElementById('accountPassword').value, role: document.getElementById('accountRole').value, no_telp: document.getElementById('accountPhone').value.trim() },
+                    });
+                    showToast(res.message, 'success');
+                    document.getElementById('accountCreateModal').classList.remove('open');
+                    await this.loadAccounts();
+                } catch (err) { showToast(err.message, 'error'); }
+            },
+            openReset(id) {
+                document.getElementById('resetAccountId').value = id;
+                document.getElementById('resetPassword').value = '';
+                document.getElementById('accountResetModal').classList.add('open');
+            },
+            async resetPassword(e) {
+                e.preventDefault();
+                try {
+                    const res = await apiRequest('/users/index.php', { method: 'POST', body: { action: 'reset_password', id: Number(document.getElementById('resetAccountId').value), password: document.getElementById('resetPassword').value } });
+                    showToast(res.message, 'success');
+                    document.getElementById('accountResetModal').classList.remove('open');
+                } catch (err) { showToast(err.message, 'error'); }
+            },
+            async toggleActive(id, active) {
+                if (!confirm(active ? 'Aktifkan akun ini?' : 'Nonaktifkan akun ini?')) return;
+                try {
+                    const res = await apiRequest('/users/index.php', { method: 'POST', body: { action: 'toggle_active', id, active } });
+                    showToast(res.message, 'success');
+                    await this.loadAccounts();
+                } catch (err) { showToast(err.message, 'error'); }
+            },
+        };
+        document.addEventListener('DOMContentLoaded', () => AccountAdmin.init());
+    </script>
+</body>
+</html>

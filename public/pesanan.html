@@ -18,7 +18,10 @@
     </header>
 
     <main class="container">
-        <h2 style="margin-bottom:1.25rem;">Riwayat Pesanan Saya</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.25rem;">
+            <h2 style="margin:0;">Riwayat Pesanan Saya</h2>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="StoreApp.loadOrdersPage()">Perbarui Status</button>
+        </div>
         <div id="ordersContainer">
             <div class="card empty-state">Memuat riwayat pesanan...</div>
         </div>
@@ -53,6 +56,23 @@
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-block">Kirim Ulasan</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="cancelOrderModal" class="modal-backdrop" onclick="if(event.target===this) this.classList.remove('open')">
+        <div class="modal-box" style="max-width:440px;">
+            <div class="modal-header">
+                <h3>Alasan Pembatalan</h3>
+                <button type="button" class="modal-close" onclick="document.getElementById('cancelOrderModal').classList.remove('open')">×</button>
+            </div>
+            <form onsubmit="StoreApp.submitCancelOrder(event)">
+                <input type="hidden" id="cancelPesananId">
+                <div class="form-group">
+                    <label for="cancelReason">Tulis alasan pembatalan</label>
+                    <textarea id="cancelReason" class="form-control" rows="3" required placeholder="Contoh: Salah jadwal pengambilan atau stok bahan tidak tersedia"></textarea>
+                </div>
+                <button type="submit" class="btn btn-danger btn-block">Batalkan Pesanan</button>
             </form>
         </div>
     </div>

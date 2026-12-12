@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil Pelanggan - Batter & Co.</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-inner">
+            <a href="index.html" class="brand">Batter <span>& Co.</span></a>
+            <nav class="nav-links">
+                <a href="index.html" class="nav-link">Katalog</a>
+                <div id="navAuthArea" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;"></div>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container" style="max-width:720px;">
+        <h2 style="margin-bottom:1.25rem;">Profil Saya</h2>
+        <form id="profileForm" class="card">
+            <div class="form-group">
+                <label for="profileName">Nama Lengkap</label>
+                <input type="text" id="profileName" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="profileEmail" class="form-control" disabled>
+            </div>
+            <div class="form-group">
+                <label for="profilePhone">Nomor Telepon / WhatsApp</label>
+                <input type="text" id="profilePhone" class="form-control" placeholder="0812xxxxxxxx">
+            </div>
+            <div class="form-group">
+                <label for="profileAddress">Alamat Pengiriman Default</label>
+                <textarea id="profileAddress" class="form-control" rows="3" placeholder="Alamat lengkap pengiriman"></textarea>
+            </div>
+            <hr style="border:none;border-top:1px dashed var(--border);margin:1rem 0;">
+            <h3>Ganti Password</h3>
+            <div class="form-group">
+                <label for="oldPassword">Password Lama</label>
+                <input type="password" id="oldPassword" class="form-control" minlength="6">
+            </div>
+            <div class="form-group">
+                <label for="newPassword">Password Baru</label>
+                <input type="password" id="newPassword" class="form-control" minlength="6" placeholder="Kosongkan jika tidak ingin mengganti">
+            </div>
+            <button type="submit" id="btnProfileSave" class="btn btn-primary btn-block">Simpan Perubahan</button>
+        </form>
+    </main>
+
+    <footer class="footer">© 2026 Batter & Co. Bakery & Patisserie</footer>
+
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await Auth.init({ requireRoles: 'pelanggan' });
+            if (!user) return;
+
+            try {
+                const res = await apiRequest('/auth/profile.php');
+                const profile = res.data;
+                document.getElementById('profileName').value = profile.nama || '';
+                document.getElementById('profileEmail').value = profile.email || '';
+                document.getElementById('profilePhone').value = profile.no_telp || '';
+                document.getElementById('profileAddress').value = profile.alamat_default || '';
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+
+            document.getElementById('profileForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('btnProfileSave');
+                btn.disabled = true;
+                try {
+                    const res = await apiRequest('/auth/profile.php', {
+                        method: 'PUT',
+                        body: {
+                            nama: document.getElementById('profileName').value.trim(),
+                            no_telp: document.getElementById('profilePhone').value.trim(),
+                            alamat_default: document.getElementById('profileAddress').value.trim(),
+                            password_lama: document.getElementById('oldPassword').value,
+                            password_baru: document.getElementById('newPassword').value,
+                        },
+                    });
+                    document.getElementById('oldPassword').value = '';
+                    document.getElementById('newPassword').value = '';
+                    showToast(res.message, 'success');
+                    Auth.init();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -107,7 +107,7 @@ try {
             'harga'       => 25000,
             'stok_ready'  => 25,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/croissant.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[0],
@@ -116,7 +116,7 @@ try {
             'harga'       => 28000,
             'stok_ready'  => 20,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/cinnamon-roll.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[0],
@@ -125,7 +125,7 @@ try {
             'harga'       => 30000,
             'stok_ready'  => 18,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/danish.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[0],
@@ -134,7 +134,7 @@ try {
             'harga'       => 30000,
             'stok_ready'  => 22,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/pain-au-chocolat.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[0],
@@ -143,7 +143,7 @@ try {
             'harga'       => 22000,
             'stok_ready'  => 25,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/puff-pastry.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
 
         // --- 2. Cakes ---
@@ -154,7 +154,7 @@ try {
             'harga'       => 285000,
             'stok_ready'  => 0,
             'tipe'        => 'pre_order',
-            'gambar_url'  => 'assets/img/uploads/birthday-cake.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[1],
@@ -163,7 +163,7 @@ try {
             'harga'       => 265000,
             'stok_ready'  => 0,
             'tipe'        => 'pre_order',
-            'gambar_url'  => 'assets/img/uploads/chocolate-cake.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[1],
@@ -172,7 +172,7 @@ try {
             'harga'       => 250000,
             'stok_ready'  => 0,
             'tipe'        => 'pre_order',
-            'gambar_url'  => 'assets/img/uploads/cheesecake.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[1],
@@ -181,7 +181,7 @@ try {
             'harga'       => 260000,
             'stok_ready'  => 0,
             'tipe'        => 'pre_order',
-            'gambar_url'  => 'assets/img/uploads/red-velvet.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[1],
@@ -190,7 +190,7 @@ try {
             'harga'       => 38000,
             'stok_ready'  => 15,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/slice-cake.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
 
         // --- 3. Cookies & Brownies ---
@@ -201,7 +201,7 @@ try {
             'harga'       => 20000,
             'stok_ready'  => 30,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/chocolate-cookies.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[2],
@@ -210,7 +210,7 @@ try {
             'harga'       => 22000,
             'stok_ready'  => 25,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/matcha-cookies.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[2],
@@ -219,7 +219,7 @@ try {
             'harga'       => 65000,
             'stok_ready'  => 18,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/fudgy-brownies.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[2],
@@ -228,7 +228,7 @@ try {
             'harga'       => 60000,
             'stok_ready'  => 16,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/blondies.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
 
         // --- 4. Desserts ---
@@ -239,7 +239,7 @@ try {
             'harga'       => 42000,
             'stok_ready'  => 14,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/tiramisu.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[3],
@@ -248,7 +248,7 @@ try {
             'harga'       => 32000,
             'stok_ready'  => 16,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/panna-cotta.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[3],
@@ -257,7 +257,7 @@ try {
             'harga'       => 24000,
             'stok_ready'  => 20,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/pudding.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[3],
@@ -266,7 +266,7 @@ try {
             'harga'       => 36000,
             'stok_ready'  => 15,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/mousse.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[3],
@@ -275,7 +275,7 @@ try {
             'harga'       => 55000,
             'stok_ready'  => 18,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/dessert-box.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
 
         // --- 5. Coffee & Drinks ---
@@ -286,16 +286,16 @@ try {
             'harga'       => 22000,
             'stok_ready'  => 50,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/americano.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[4],
-            'nama_produk' => 'Café Latte',
+            'nama_produk' => 'CafÃ© Latte',
             'deskripsi'   => 'Perpaduan seimbang antara double shot espresso dan susu segar steamed yang lembut.',
             'harga'       => 28000,
             'stok_ready'  => 50,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/cafe-latte.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[4],
@@ -304,7 +304,7 @@ try {
             'harga'       => 28000,
             'stok_ready'  => 50,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/cappuccino.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[4],
@@ -313,7 +313,7 @@ try {
             'harga'       => 32000,
             'stok_ready'  => 40,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/matcha-latte.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[4],
@@ -322,7 +322,7 @@ try {
             'harga'       => 30000,
             'stok_ready'  => 40,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/chocolate-drink.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[4],
@@ -331,7 +331,7 @@ try {
             'harga'       => 30000,
             'stok_ready'  => 35,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/strawberry-milk.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
 
         // --- 6. Bread ---
@@ -342,7 +342,7 @@ try {
             'harga'       => 48000,
             'stok_ready'  => 12,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/sourdough.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[5],
@@ -351,7 +351,7 @@ try {
             'harga'       => 42000,
             'stok_ready'  => 14,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/brioche.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[5],
@@ -360,7 +360,7 @@ try {
             'harga'       => 35000,
             'stok_ready'  => 18,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/milk-bread.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
         [
             'kategori_id' => $kategoriIds[5],
@@ -369,7 +369,7 @@ try {
             'harga'       => 26000,
             'stok_ready'  => 20,
             'tipe'        => 'ready_stock',
-            'gambar_url'  => 'assets/img/uploads/garlic-bread.jpg',
+            'gambar_url'  => 'assets/img/uploads/default-bakery.svg',
         ],
     ];
 

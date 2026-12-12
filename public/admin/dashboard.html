@@ -4,16 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Admin — Batter & Co.</title>
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/style.css?v=20261212-staffnav">
     <link rel="stylesheet" href="../assets/css/admin.css">
 </head>
 <body>
-    <header class="navbar">
+    <header class="navbar staff-navbar">
         <div class="navbar-inner">
             <a href="dashboard.html" class="brand">Batter <span>& Co.</span> <small style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">Admin</small></a>
             <nav class="nav-links">
-                <a href="../index.html" class="nav-link">Lihat Toko</a>
-                <div id="navAuthArea" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;"></div>
+                <div id="navAuthArea"></div>
             </nav>
         </div>
     </header>
@@ -25,8 +24,11 @@
             <a href="produk.html" class="admin-nav-item">Kategori & Produk</a>
             <a href="stok.html" class="admin-nav-item">Manajemen Stok</a>
             <a href="laporan.html" class="admin-nav-item">Laporan Penjualan</a>
+            <a href="akun.html" class="admin-nav-item">Manajemen Akun</a>
+            <a href="struk.html" class="admin-nav-item">Riwayat & Cetak Struk</a>
             <div class="admin-sidebar-title">Operasional</div>
             <a href="../pos/kasir.html" class="admin-nav-item">Buka Kasir POS</a>
+            <a href="../pos/pesanan-online.html" class="admin-nav-item">Pesanan Online</a>
         </aside>
 
         <main class="admin-content">
@@ -35,7 +37,10 @@
                     <h2>Ringkasan Operasional Toko</h2>
                     <p style="color:var(--text-secondary);font-size:0.9rem;">Pantau omzet, stok menipis, dan proses pesanan masuk.</p>
                 </div>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="DashboardAdmin.loadAll()">Muat Ulang Data</button>
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="DashboardAdmin.reconcilePayments()">Rekonsiliasi Pembayaran</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="DashboardAdmin.loadAll()">Muat Ulang Data</button>
+                </div>
             </div>
 
             <!-- KPI Cards -->
@@ -123,8 +128,25 @@
         </main>
     </div>
 
+    <div id="cancelOrderModal" class="modal-backdrop" onclick="if(event.target===this) this.classList.remove('open')">
+        <div class="modal-box" style="max-width:440px;">
+            <div class="modal-header">
+                <h3>Alasan Pembatalan Pesanan</h3>
+                <button type="button" class="modal-close" onclick="document.getElementById('cancelOrderModal').classList.remove('open')">×</button>
+            </div>
+            <form onsubmit="DashboardAdmin.submitCancel(event)">
+                <input type="hidden" id="cancelPesananId">
+                <div class="form-group">
+                    <label for="cancelReason">Alasan spesifik</label>
+                    <textarea id="cancelReason" class="form-control" rows="3" required placeholder="Contoh: Stok bahan habis atau jadwal pre-order berubah"></textarea>
+                </div>
+                <button type="submit" class="btn btn-danger btn-block">Batalkan & Kembalikan Stok</button>
+            </form>
+        </div>
+    </div>
+
     <script src="../assets/js/api.js"></script>
-    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/auth.js?v=20261212-staffnav"></script>
     <script>
         const DashboardAdmin = {
             getTodayYMD() {
@@ -143,6 +165,21 @@
 
             async loadAll() {
                 await Promise.all([this.loadProductsStats(), this.loadOrders()]);
+            },
+
+            async reconcilePayments() {
+                if (!confirm('Periksa ulang status maksimal 100 pembayaran online yang masih pending ke Midtrans?')) return;
+                try {
+                    const res = await apiRequest('/pesanan/reconcile.php', { method: 'POST', body: {} });
+                    const data = res.data || {};
+                    showToast(
+                        `Diperiksa ${data.checked || 0}; diperbarui ${data.updated || 0}; masih pending ${data.still_pending || 0}; gagal ${data.failed?.length || 0}.`,
+                        data.failed?.length ? 'error' : 'success'
+                    );
+                    await this.loadAll();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
             },
 
             async loadProductsStats() {
@@ -232,20 +269,32 @@
                         .map((o) => {
                             const [bCls, bLabel] = badgeMap[o.status_pesanan] || ['badge-pending', o.status_pesanan];
                             const itemSummary = (o.items || [])
-                                .map((it) => `${escapeHtml(it.nama_produk)} (${it.qty}x)`)
+                                .map((it) => `${escapeHtml(it.nama_produk)} (${it.qty}x${it.catatan_khusus ? ` — ${escapeHtml(it.catatan_khusus)}` : ''})`)
                                 .join(', ');
 
-                            const actionSelect =
-                                o.status_pesanan === 'dibatalkan' || o.status_pesanan === 'selesai'
-                                    ? `<small style="color:var(--text-secondary);">Final</small>`
-                                    : `
-                                    <select class="form-control" style="padding:0.35rem 0.5rem;font-size:0.82rem;width:auto;" onchange="DashboardAdmin.changeStatus(${o.id}, this.value)">
-                                        <option value="">Ubah Status...</option>
-                                        <option value="diproses">Diproses (Lunas)</option>
-                                        <option value="dikirim">Dikirim</option>
-                                        <option value="selesai">Selesai</option>
-                                        <option value="dibatalkan">Batalkan</option>
-                                    </select>`;
+                            let nextStatuses;
+                            if (o.jenis_pesanan === 'online') {
+                                nextStatuses = {
+                                    menunggu_pembayaran: o.status_bayar === 'settlement'
+                                        ? [['diproses', 'Mulai proses']]
+                                        : [['dibatalkan', 'Batalkan']],
+                                    diproses: [['dikirim', 'Dikirim']],
+                                    dikirim: [['selesai', 'Selesai']],
+                                }[o.status_pesanan] || [];
+                            } else {
+                                nextStatuses = {
+                                    menunggu_pembayaran: [['diproses', 'Verifikasi & proses'], ['dibatalkan', 'Batalkan']],
+                                    diproses: [['dikirim', 'Dikirim'], ['dibatalkan', 'Batalkan']],
+                                    dikirim: [['selesai', 'Selesai']],
+                                }[o.status_pesanan] || [];
+                            }
+                            const actionSelect = nextStatuses.length
+                                ? `
+                                <select class="form-control" style="padding:0.35rem 0.5rem;font-size:0.82rem;width:auto;" onchange="DashboardAdmin.changeStatus(${o.id}, this.value)">
+                                    <option value="">Ubah Status...</option>
+                                    ${nextStatuses.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}
+                                </select>`
+                                : `<small style="color:var(--text-secondary);">Final</small>`;
 
                             return `
                             <tr>
@@ -277,15 +326,31 @@
 
             async changeStatus(pesananId, statusBaru) {
                 if (!statusBaru) return;
-                if (statusBaru === 'dibatalkan' && !confirm('Batalkan pesanan ini? Stok ready_stock akan otomatis dikembalikan.')) {
+                if (statusBaru === 'dibatalkan') {
+                    document.getElementById('cancelPesananId').value = pesananId;
+                    document.getElementById('cancelReason').value = '';
+                    document.getElementById('cancelOrderModal').classList.add('open');
                     await this.loadOrders();
                     return;
                 }
 
+                await this.sendStatusChange(pesananId, statusBaru);
+            },
+
+            async submitCancel(e) {
+                e.preventDefault();
+                const pesananId = Number(document.getElementById('cancelPesananId').value);
+                const alasan = document.getElementById('cancelReason').value.trim();
+                if (!pesananId || !alasan) return;
+                document.getElementById('cancelOrderModal').classList.remove('open');
+                await this.sendStatusChange(pesananId, 'dibatalkan', alasan);
+            },
+
+            async sendStatusChange(pesananId, statusBaru, alasanBatal = '') {
                 try {
                     const res = await apiRequest('/pesanan/status.php', {
                         method: 'POST',
-                        body: { pesanan_id: pesananId, status_pesanan: statusBaru },
+                        body: { pesanan_id: pesananId, status_pesanan: statusBaru, alasan_batal: alasanBatal },
                     });
                     showToast(res.message, 'success');
                     await this.loadAll();

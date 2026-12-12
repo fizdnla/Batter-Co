@@ -108,6 +108,63 @@ img {
     background-color: var(--bg-muted);
 }
 
+.staff-navbar .navbar-inner > .nav-links {
+    flex: 1;
+    justify-content: flex-end;
+}
+
+.staff-navbar #navAuthArea {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+}
+
+@media (min-width: 900px) {
+    .staff-navbar .navbar-inner {
+        flex-wrap: nowrap;
+        gap: 0.5rem;
+    }
+
+    .staff-navbar .navbar-inner > .nav-links {
+        flex-wrap: nowrap;
+        gap: 0.15rem;
+    }
+
+    .staff-navbar #navAuthArea {
+        flex-wrap: nowrap;
+        gap: 0.1rem;
+    }
+
+    .staff-navbar #navAuthArea .nav-link {
+        font-size: 0.78rem;
+        padding: 0.25rem;
+        white-space: nowrap;
+    }
+
+    .staff-navbar #navAuthArea .btn {
+        padding: 0.35rem 0.5rem;
+        font-size: 0.8rem;
+        white-space: nowrap;
+    }
+
+    .staff-navbar .brand {
+        flex-shrink: 0;
+    }
+}
+
+@media (max-width: 899px) {
+    .staff-navbar .navbar-inner > .nav-links {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .staff-navbar #navAuthArea {
+        justify-content: flex-start;
+    }
+}
+
 .badge-count {
     background-color: var(--accent);
     color: #fff;

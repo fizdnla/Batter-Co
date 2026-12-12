@@ -36,6 +36,7 @@ try {
             dk.id AS detail_id,
             dk.produk_id,
             dk.qty,
+            dk.catatan_khusus,
             p.nama_produk,
             p.harga,
             p.stok_ready,

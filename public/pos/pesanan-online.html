@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pesanan Online - Batter & Co.</title>
+    <link rel="stylesheet" href="../assets/css/style.css?v=20261212-staffnav">
+    <link rel="stylesheet" href="../assets/css/admin.css">
+</head>
+<body>
+    <header class="navbar staff-navbar">
+        <div class="navbar-inner">
+            <a href="kasir.html" class="brand">Batter <span>& Co.</span> <small style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">Pesanan Online</small></a>
+            <nav class="nav-links">
+                <div id="navAuthArea"></div>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container" style="padding-top:1.5rem;">
+        <div class="page-header">
+            <div>
+                <h2>Kelola Pesanan Online</h2>
+                <p style="color:var(--text-secondary);">Periksa detail pesanan pelanggan dan proses statusnya berurutan.</p>
+            </div>
+            <button type="button" class="btn btn-secondary" onclick="OnlineOrders.load()">Muat Ulang</button>
+        </div>
+
+        <div class="card" style="margin-bottom:1rem;">
+            <div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:end;">
+                <div class="form-group" style="margin:0;">
+                    <label for="onlineStatusFilter">Status</label>
+                    <select id="onlineStatusFilter" class="form-control" onchange="OnlineOrders.load()">
+                        <option value="">Semua Status</option>
+                        <option value="menunggu_pembayaran">Menunggu Pembayaran</option>
+                        <option value="diproses">Diproses</option>
+                        <option value="dikirim">Dikirim</option>
+                        <option value="selesai">Selesai</option>
+                        <option value="dibatalkan">Dibatalkan</option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin:0;">
+                    <label for="onlineDateFilter">Tanggal (opsional)</label>
+                    <input type="date" id="onlineDateFilter" class="form-control" onchange="OnlineOrders.load()">
+                </div>
+            </div>
+        </div>
+
+        <div id="onlineOrdersList">
+            <div class="card empty-state">Memuat pesanan online...</div>
+        </div>
+    </main>
+
+    <div id="cancelOnlineModal" class="modal-backdrop" onclick="if(event.target===this) this.classList.remove('open')">
+        <div class="modal-box" style="max-width:440px;">
+            <div class="modal-header">
+                <h3>Alasan Pembatalan</h3>
+                <button type="button" class="modal-close" onclick="document.getElementById('cancelOnlineModal').classList.remove('open')">×</button>
+            </div>
+            <form onsubmit="OnlineOrders.submitCancel(event)">
+                <input type="hidden" id="onlineCancelId">
+                <div class="form-group">
+                    <label for="onlineCancelReason">Alasan spesifik</label>
+                    <textarea id="onlineCancelReason" class="form-control" rows="3" required placeholder="Tuliskan alasan pembatalan"></textarea>
+                </div>
+                <button type="submit" class="btn btn-danger btn-block">Batalkan Pesanan</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js?v=20261212-staffnav"></script>
+    <script>
+        const OnlineOrders = {
+            async init() {
+                const user = await Auth.init({ requireRoles: ['admin', 'karyawan'] });
+                if (!user) return;
+                await this.load();
+            },
+            async load() {
+                const container = document.getElementById('onlineOrdersList');
+                container.innerHTML = '<div class="card empty-state">Memuat pesanan online...</div>';
+                const params = new URLSearchParams({ jenis_pesanan: 'online' });
+                const status = document.getElementById('onlineStatusFilter').value;
+                const date = document.getElementById('onlineDateFilter').value;
+                if (status) params.set('status_pesanan', status);
+                if (date) params.set('tanggal', date);
+                try {
+                    const res = await apiRequest(`/pesanan/index.php?${params}`);
+                    const orders = res.data || [];
+                    if (!orders.length) {
+                        container.innerHTML = '<div class="card empty-state">Tidak ada pesanan online untuk filter ini.</div>';
+                        return;
+                    }
+                    const labels = {
+                        menunggu_pembayaran: 'Menunggu Pembayaran',
+                        diproses: 'Diproses',
+                        dikirim: 'Dikirim',
+                        selesai: 'Selesai',
+                        dibatalkan: 'Dibatalkan',
+                    };
+                    container.innerHTML = orders.map((order) => {
+                        const nextStatus = {
+                            menunggu_pembayaran: 'diproses',
+                            diproses: 'dikirim',
+                            dikirim: 'selesai',
+                        }[order.status_pesanan];
+                        const canProcess = order.status_pesanan !== 'menunggu_pembayaran'
+                            || order.status_bayar === 'settlement';
+                        const nextLabel = {
+                            diproses: 'Mulai Proses',
+                            dikirim: 'Tandai Dikirim',
+                            selesai: 'Tandai Selesai',
+                        }[nextStatus];
+                        const items = (order.items || []).map((item) => `
+                            <li style="margin-bottom:0.4rem;">
+                                <strong>${escapeHtml(item.nama_produk)}</strong> — ${item.qty} x ${formatRupiah(item.harga_satuan_saat_beli)}
+                                ${item.catatan_khusus ? `<div style="color:var(--accent);">Catatan item: ${escapeHtml(item.catatan_khusus)}</div>` : ''}
+                            </li>
+                        `).join('');
+                        const action = nextStatus && canProcess
+                            ? `<button type="button" class="btn btn-primary btn-sm" onclick="OnlineOrders.changeStatus(${order.id}, '${nextStatus}')">${nextLabel}</button>`
+                            : '';
+                        const cancel = order.status_pesanan === 'menunggu_pembayaran' && order.status_bayar !== 'settlement'
+                            ? `<button type="button" class="btn btn-danger btn-sm" onclick="OnlineOrders.askCancel(${order.id})">Batalkan</button>`
+                            : '';
+                        const paymentWait = order.status_pesanan === 'menunggu_pembayaran' && !canProcess
+                            ? '<p style="color:var(--text-secondary);">Menunggu konfirmasi pembayaran Midtrans.</p>'
+                            : '';
+                        return `
+                            <article class="card" style="margin-bottom:1rem;">
+                                <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:0.75rem;">
+                                    <div>
+                                        <strong>${escapeHtml(order.no_invoice)}</strong>
+                                        <div style="color:var(--text-secondary);font-size:0.86rem;">${formatTanggal(order.tgl_pesanan)} · ${escapeHtml(order.nama_pelanggan)}</div>
+                                    </div>
+                                    <span class="badge ${order.status_pesanan === 'selesai' ? 'badge-done' : order.status_pesanan === 'dibatalkan' ? 'badge-cancel' : 'badge-process'}">${labels[order.status_pesanan] || escapeHtml(order.status_pesanan)}</span>
+                                </div>
+                                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;padding:0.8rem 0;">
+                                    <div><strong>Penerimaan · ${order.metode_penerimaan === 'diambil' ? 'Diambil di toko' : 'Diantar'}</strong><div>${escapeHtml(order.nama_penerima || order.nama_pelanggan || 'Tidak tersedia')}</div><div>${escapeHtml(order.telp_penerima || order.telp_pelanggan || 'Telepon tidak tersedia')}</div><div>${escapeHtml(order.alamat_pengiriman || (order.metode_penerimaan === 'diambil' ? 'Pelanggan mengambil di toko' : 'Alamat belum diisi'))}</div></div>
+                                    <div><strong>Pembayaran</strong><div>${escapeHtml((order.payment_type || '-').toUpperCase())} · ${escapeHtml(order.status_bayar || '-')}</div><div>Total: <strong>${formatRupiah(order.total_harga)}</strong></div></div>
+                                    <div><strong>Item</strong><ul style="padding-left:1.2rem;margin:0.35rem 0;">${items}</ul></div>
+                                </div>
+                                ${order.catatan_pesanan ? `<p><strong>Catatan pesanan:</strong> ${escapeHtml(order.catatan_pesanan)}</p>` : ''}
+                                ${order.alasan_batal ? `<p style="color:var(--danger);"><strong>Alasan batal:</strong> ${escapeHtml(order.alasan_batal)}</p>` : ''}
+                                ${paymentWait}
+                                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:0.75rem;">
+                                    ${action}${cancel}
+                                </div>
+                            </article>
+                        `;
+                    }).join('');
+                } catch (err) {
+                    container.innerHTML = `<div class="card empty-state">${escapeHtml(err.message)}</div>`;
+                }
+            },
+            async changeStatus(id, status) {
+                try {
+                    const res = await apiRequest('/pesanan/status.php', { method: 'POST', body: { pesanan_id: id, status_pesanan: status } });
+                    showToast(res.message, 'success');
+                    await this.load();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            },
+            askCancel(id) {
+                document.getElementById('onlineCancelId').value = id;
+                document.getElementById('onlineCancelReason').value = '';
+                document.getElementById('cancelOnlineModal').classList.add('open');
+            },
+            async submitCancel(e) {
+                e.preventDefault();
+                const id = Number(document.getElementById('onlineCancelId').value);
+                const reason = document.getElementById('onlineCancelReason').value.trim();
+                try {
+                    const res = await apiRequest('/pesanan/status.php', { method: 'POST', body: { pesanan_id: id, status_pesanan: 'dibatalkan', alasan_batal: reason } });
+                    showToast(res.message, 'success');
+                    document.getElementById('cancelOnlineModal').classList.remove('open');
+                    await this.load();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            },
+        };
+        document.addEventListener('DOMContentLoaded', () => OnlineOrders.init());
+    </script>
+</body>
+</html>
