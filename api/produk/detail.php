@@ -47,6 +47,18 @@ try {
         sendJson(false, 'Produk tidak ditemukan.', null, 404);
     }
 
+    $produk['gambar_galeri'] = [];
+    if ($produk['tipe'] === 'pre_order') {
+        $stmtGambar = $db->prepare("
+            SELECT id, gambar_url, urutan
+            FROM produk_gambar
+            WHERE produk_id = :produk_id
+            ORDER BY urutan ASC, id ASC
+        ");
+        $stmtGambar->execute(['produk_id' => $id]);
+        $produk['gambar_galeri'] = $stmtGambar->fetchAll();
+    }
+
     $stmtUlasan = $db->prepare("
         SELECT 
             u.id,

@@ -33,6 +33,17 @@ CREATE TABLE `Produk` (
   `deleted_at` datetime COMMENT 'Gunakan ini alih-alih menghapus produk secara permanen (Hard Delete)'
 );
 
+CREATE TABLE `Produk_Gambar` (
+  `id` int PRIMARY KEY AUTO_INCREMENT,
+  `produk_id` int NOT NULL,
+  `gambar_url` varchar(255) NOT NULL,
+  `urutan` int NOT NULL DEFAULT 0,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  INDEX `idx_produk_gambar_product_order` (`produk_id`, `urutan`, `id`),
+  CONSTRAINT `fk_produk_gambar_produk`
+    FOREIGN KEY (`produk_id`) REFERENCES `Produk` (`id`) ON DELETE CASCADE
+);
+
 CREATE TABLE `Keranjang` (
   `id` int PRIMARY KEY AUTO_INCREMENT,
   `user_id` int UNIQUE NOT NULL,

@@ -4,133 +4,671 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Masuk & Daftar — Batter & Co.</title>
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261219-login-1">
     <style>
-        .auth-wrap {
-            max-width: 440px;
-            margin: 2.5rem auto;
-            width: 100%;
+        body.auth-page {
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            background: #fcfcfb;
+            color: #3a2419;
         }
+
+        .auth-main {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2.25rem 1rem;
+            box-sizing: border-box;
+        }
+
+        .auth-main *,
+        .auth-main *::before,
+        .auth-main *::after {
+            box-sizing: border-box;
+        }
+
+        .auth-card {
+            position: relative;
+            width: 100%;
+            max-width: 470px;
+            padding: 2.35rem 2.25rem 1.9rem;
+            border-radius: 26px;
+            background: #fffdfb;
+            border: 1px solid #f0e8e0;
+            font-family: 'Poppins', var(--font-body), sans-serif;
+            box-shadow: 0 22px 58px rgba(72, 48, 34, 0.08), 0 4px 16px rgba(72, 48, 34, 0.04);
+            overflow: hidden;
+        }
+
+        /* Aksen lengkung krem lembut di sudut kartu */
+        .auth-card-shapes {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .auth-card-inner {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Tombol Tutup (X) */
+        .auth-close-btn {
+            position: absolute;
+            top: 1.2rem;
+            right: 1.25rem;
+            z-index: 2;
+            width: 36px;
+            height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid #efe7df;
+            color: #4a3123;
+            text-decoration: none;
+            box-shadow: 0 4px 12px rgba(56, 37, 27, 0.08);
+            transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .auth-close-btn:hover {
+            background: #ffffff;
+            border-color: #d8c6b5;
+            transform: scale(1.05);
+        }
+
+        .auth-close-btn svg {
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+        }
+
+        /* Brand Header */
+        .auth-brand {
+            display: inline-block;
+            margin-bottom: 1.55rem;
+            text-decoration: none;
+        }
+
+        .auth-brand-name {
+            display: block;
+            font-family: 'Cormorant Garamond', var(--font-display), serif;
+            font-size: clamp(2rem, 5vw, 2.45rem);
+            font-weight: 700;
+            line-height: 1.02;
+            letter-spacing: -0.02em;
+            color: #462b1c;
+        }
+
+        .auth-brand-sub {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.28rem;
+            font-size: 0.58rem;
+            font-weight: 500;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: #7c685a;
+            white-space: nowrap;
+        }
+
+        .auth-brand-sub::before,
+        .auth-brand-sub::after {
+            content: "";
+            flex: 1;
+            min-width: 20px;
+            height: 1px;
+            background: #d7cbc0;
+        }
+
+        /* Tab Switcher (Masuk / Daftar Pelanggan) */
         .auth-tabs {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 0.5rem;
-            margin-bottom: 1.25rem;
-            background: var(--bg-muted);
-            padding: 0.35rem;
-            border-radius: 10px;
+            gap: 0.25rem;
+            margin-bottom: 1.45rem;
+            padding: 3px;
+            border-radius: 12px;
+            background: #f5f0eb;
+            border: 1px solid #ede5dc;
         }
+
         .auth-tab-btn {
-            padding: 0.55rem;
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            height: 40px;
+            padding: 0 0.75rem;
             border: none;
-            border-radius: 8px;
-            font-weight: 700;
-            cursor: pointer;
+            border-radius: 9px;
             background: transparent;
-            color: var(--text-secondary);
-        }
-        .auth-tab-btn.active {
-            background: var(--bg-card);
-            color: var(--accent);
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-        }
-        .demo-box {
-            margin-top: 1.25rem;
-            padding-top: 1rem;
-            border-top: 1px dashed var(--border);
+            color: #6b584b;
+            font-family: inherit;
             font-size: 0.82rem;
-            color: var(--text-secondary);
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
         }
+
+        .auth-tab-btn svg {
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.65;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex-shrink: 0;
+        }
+
+        .auth-tab-btn:hover {
+            color: #3f271a;
+        }
+
+        .auth-tab-btn.active {
+            background: #ffffff;
+            color: #382217;
+            font-weight: 600;
+            border-bottom: 2px solid #4c2f1f;
+            border-bottom-left-radius: 7px;
+            border-bottom-right-radius: 7px;
+            box-shadow: 0 2px 8px rgba(56, 37, 27, 0.06);
+        }
+
+        /* Form Fields */
+        .auth-form .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .auth-form .form-group label {
+            display: block;
+            margin-bottom: 0.4rem;
+            color: #3c261b;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .auth-input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .auth-input-icon {
+            position: absolute;
+            left: 0.9rem;
+            top: 50%;
+            transform: translateY(-50%);
+            display: inline-flex;
+            color: #6d5b4f;
+            pointer-events: none;
+        }
+
+        .auth-input-wrap.is-textarea .auth-input-icon {
+            top: 0.85rem;
+            transform: none;
+        }
+
+        .auth-input-icon svg {
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.65;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .auth-form .form-control {
+            width: 100%;
+            min-height: 44px;
+            padding: 0.65rem 0.95rem 0.65rem 2.55rem;
+            border: 1px solid #e6ddd4;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #3a2419;
+            font-family: inherit;
+            font-size: 0.84rem;
+            line-height: 1.45;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .auth-form .form-control::placeholder {
+            color: #8f7e72;
+        }
+
+        .auth-form .form-control:focus {
+            border-color: #9e7358;
+            box-shadow: 0 0 0 3px rgba(158, 115, 88, 0.14);
+        }
+
+        .auth-form input.has-toggle {
+            padding-right: 2.65rem;
+        }
+
+        .auth-form textarea.form-control {
+            min-height: 70px;
+            resize: vertical;
+        }
+
+        .auth-pw-toggle {
+            position: absolute;
+            right: 0.55rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 32px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            border-radius: 50%;
+            background: transparent;
+            color: #6b584b;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .auth-pw-toggle:hover {
+            background: #f5efe8;
+            color: #3a2419;
+        }
+
+        .auth-pw-toggle svg {
+            width: 17px;
+            height: 17px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.65;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* Submit Button */
+        .auth-submit-btn {
+            width: 100%;
+            height: 44px;
+            margin-top: 0.55rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            border: none;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #ab7e62 0%, #94684f 100%);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 500;
+            cursor: pointer;
+            box-shadow: 0 8px 18px rgba(148, 104, 79, 0.28);
+            transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+
+        .auth-submit-btn:hover:not(:disabled) {
+            filter: brightness(0.95);
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px rgba(148, 104, 79, 0.34);
+        }
+
+        .auth-submit-btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .auth-submit-btn svg {
+            width: 17px;
+            height: 17px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* Isi Cepat Akun Uji Coba */
+        .demo-box {
+            margin-top: 1.45rem;
+            text-align: center;
+        }
+
+        .demo-box strong {
+            display: block;
+            color: #5b473a;
+            font-size: 0.77rem;
+            font-weight: 500;
+            margin-bottom: 0.75rem;
+        }
+
         .demo-chips {
             display: flex;
-            gap: 0.4rem;
+            align-items: center;
+            justify-content: center;
+            gap: 0.65rem;
             flex-wrap: wrap;
-            margin-top: 0.45rem;
+        }
+
+        .demo-chip {
+            padding: 0.42rem 1.2rem;
+            border: 1px solid #efe0d3;
+            border-radius: 999px;
+            background: #f6ece3;
+            color: #3f291c;
+            font-family: inherit;
+            font-size: 0.79rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+        }
+
+        .demo-chip:hover {
+            background: #eedcc9;
+            border-color: #dec4ae;
+            transform: translateY(-1px);
+        }
+
+        /* Footer dalam Kartu */
+        .auth-card-footer {
+            margin-top: 1.65rem;
+            text-align: center;
+            color: #827165;
+            font-size: 0.69rem;
+        }
+
+        @media (max-width: 500px) {
+            .auth-main {
+                padding: 1.25rem 0.85rem;
+            }
+
+            .auth-card {
+                padding: 2rem 1.35rem 1.55rem;
+                border-radius: 22px;
+            }
+
+            .auth-close-btn {
+                top: 0.95rem;
+                right: 0.95rem;
+                width: 34px;
+                height: 34px;
+            }
+
+            .auth-tab-btn {
+                font-size: 0.77rem;
+                gap: 0.35rem;
+            }
         }
     </style>
 </head>
-<body>
-    <header class="navbar">
+<body class="auth-page font-theme">
+    <header class="navbar store-navbar">
         <div class="navbar-inner">
-            <a href="index.html" class="brand">Batter <span>& Co.</span></a>
-            <nav class="nav-links">
-                <a href="index.html" class="nav-link">Kembali ke Katalog</a>
+            <a href="index.html" class="store-wordmark" aria-label="Batter & Co. Beranda">
+                Batter <span>& Co.</span>
+            </a>
+            <nav class="store-navigation" aria-label="Navigasi utama">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="menu.html" class="nav-link">Menu</a>
+                <a href="about.html" class="nav-link">About</a>
+                <a href="contact.html" class="nav-link">Contact</a>
             </nav>
+            <div class="store-actions">
+                <a class="store-icon-link" href="menu.html#searchInput" aria-label="Search products">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+                </a>
+                <a class="store-icon-link" href="profil.html" aria-label="Profile">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"></circle><path d="M4.5 21c.7-4.1 3.2-6.2 7.5-6.2s6.8 2.1 7.5 6.2"></path></svg>
+                </a>
+                <a class="store-icon-link store-cart-link" href="keranjang.html" aria-label="Shopping cart">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.5L21 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
+                    <span class="badge-count">0</span>
+                </a>
+            </div>
         </div>
     </header>
 
-    <main class="container">
-        <div class="auth-wrap card">
-            <div class="auth-tabs">
-                <button type="button" class="auth-tab-btn active" id="tabLogin" onclick="switchAuthTab('login')">Masuk</button>
-                <button type="button" class="auth-tab-btn" id="tabRegister" onclick="switchAuthTab('register')">Daftar Pelanggan</button>
-            </div>
+    <main class="auth-main">
+        <section class="auth-card" aria-label="Formulir masuk dan daftar akun Batter & Co.">
+            <svg class="auth-card-shapes" viewBox="0 0 470 540" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M275,0 L470,0 L470,210 C435,165 390,120 345,105 C295,88 272,48 275,0 Z" fill="#f3e1d3" opacity="0.72"></path>
+                <path d="M350,0 L470,0 L470,130 C440,108 402,88 378,62 C360,42 352,20 350,0 Z" fill="#ebd0bb" opacity="0.62"></path>
+                <path d="M0,335 C65,365 98,425 90,540 L0,540 Z" fill="#f5e7db" opacity="0.65"></path>
+                <path d="M470,385 C425,415 398,470 398,540 L470,540 Z" fill="#f4e6da" opacity="0.48"></path>
+            </svg>
 
-            <!-- Form Login -->
-            <form id="loginForm">
-                <div class="form-group">
-                    <label for="loginEmail">Email</label>
-                    <input type="email" id="loginEmail" class="form-control" required placeholder="nama@email.com">
-                </div>
-                <div class="form-group">
-                    <label for="loginPassword">Password</label>
-                    <input type="password" id="loginPassword" class="form-control" required placeholder="Masukkan password">
-                </div>
-                <button type="submit" id="btnLoginSubmit" class="btn btn-primary btn-block">Masuk ke Akun</button>
+            <a href="index.html" class="auth-close-btn" aria-label="Kembali ke Beranda" title="Kembali ke Beranda">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18"></path>
+                </svg>
+            </a>
 
-                <div class="demo-box">
-                    <strong>Isi Cepat Akun Uji Coba (Password: password123):</strong>
-                    <div class="demo-chips">
-                        <button type="button" class="btn btn-secondary btn-sm" onclick="fillDemo('admin@batterenko.com')">Admin</button>
-                        <button type="button" class="btn btn-secondary btn-sm" onclick="fillDemo('kasir@batterenko.com')">Kasir POS</button>
-                        <button type="button" class="btn btn-secondary btn-sm" onclick="fillDemo('budi@gmail.com')">Pelanggan</button>
+            <div class="auth-card-inner">
+                <a href="index.html" class="auth-brand" aria-label="Batter & Co. Beranda">
+                    <span class="auth-brand-name">Batter & Co.</span>
+                    <span class="auth-brand-sub">Bakery & Patisserie</span>
+                </a>
+
+                <div class="auth-tabs" role="tablist" aria-label="Pilihan autentikasi">
+                    <button type="button" class="auth-tab-btn active" id="tabLogin" role="tab" aria-selected="true" onclick="switchAuthTab('login')">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="8" r="3.6"></circle>
+                            <path d="M5 20c.7-4 3.2-6 7-6s6.3 2 7 6"></path>
+                        </svg>
+                        <span>Masuk</span>
+                    </button>
+                    <button type="button" class="auth-tab-btn" id="tabRegister" role="tab" aria-selected="false" onclick="switchAuthTab('register')">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 10l1.5-5h13L20 10"></path>
+                            <path d="M4 10a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 6 0"></path>
+                            <path d="M5.5 12.5V20h13v-7.5"></path>
+                            <path d="M10 20v-4h4v4"></path>
+                        </svg>
+                        <span>Daftar Pelanggan</span>
+                    </button>
+                </div>
+
+                <!-- Form Login -->
+                <form id="loginForm" class="auth-form">
+                    <div class="form-group">
+                        <label for="loginEmail">Email</label>
+                        <div class="auth-input-wrap">
+                            <span class="auth-input-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
+                                    <path d="M4 7l8 6 8-6"></path>
+                                </svg>
+                            </span>
+                            <input type="email" id="loginEmail" class="form-control" required placeholder="nama@email.com">
+                        </div>
                     </div>
-                </div>
-            </form>
 
-            <!-- Form Registrasi -->
-            <form id="registerForm" style="display:none;">
-                <div class="form-group">
-                    <label for="regNama">Nama Lengkap</label>
-                    <input type="text" id="regNama" class="form-control" required placeholder="Nama lengkap Anda">
-                </div>
-                <div class="form-group">
-                    <label for="regEmail">Email</label>
-                    <input type="email" id="regEmail" class="form-control" required placeholder="nama@email.com">
-                </div>
-                <div class="form-group">
-                    <label for="regPassword">Password (Minimal 6 karakter)</label>
-                    <input type="password" id="regPassword" class="form-control" minlength="6" required placeholder="Buat password">
-                </div>
-                <div class="form-group">
-                    <label for="regTelp">No. Telepon / WhatsApp</label>
-                    <input type="text" id="regTelp" class="form-control" placeholder="0812xxxxxxxx">
-                </div>
-                <div class="form-group">
-                    <label for="regAlamat">Alamat Utama (Opsional)</label>
-                    <textarea id="regAlamat" class="form-control" rows="2" placeholder="Alamat pengiriman di Padang"></textarea>
-                </div>
-                <button type="submit" id="btnRegSubmit" class="btn btn-primary btn-block">Daftar Sekarang</button>
-            </form>
-        </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Password</label>
+                        <div class="auth-input-wrap">
+                            <span class="auth-input-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <rect x="5" y="10.5" width="14" height="10" rx="2.2"></rect>
+                                    <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"></path>
+                                </svg>
+                            </span>
+                            <input type="password" id="loginPassword" class="form-control has-toggle" required placeholder="Masukkan password">
+                            <button type="button" class="auth-pw-toggle" aria-label="Tampilkan password" aria-pressed="false" onclick="togglePasswordVisibility('loginPassword', this)">
+                                <svg class="icon-eye-off" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M3 3l18 18"></path>
+                                    <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path>
+                                    <path d="M9.9 5.2A9.9 9.9 0 0 1 12 5c5 0 9 3.8 10 7a11.3 11.3 0 0 1-3 4.4"></path>
+                                    <path d="M6.2 6.2A11.3 11.3 0 0 0 2 12c1 3.2 5 7 10 7a9.7 9.7 0 0 0 4.3-1"></path>
+                                </svg>
+                                <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true" style="display:none;">
+                                    <path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btnLoginSubmit" class="auth-submit-btn">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"></path>
+                            <path d="M10 17l5-5-5-5"></path>
+                            <path d="M15 12H3"></path>
+                        </svg>
+                        <span>Masuk ke Akun</span>
+                    </button>
+
+                    <div class="demo-box">
+                        <strong>Isi Cepat Akun Uji Coba (Password: password123):</strong>
+                        <div class="demo-chips">
+                            <button type="button" class="demo-chip" onclick="fillDemo('admin@batterenko.com')">Admin</button>
+                            <button type="button" class="demo-chip" onclick="fillDemo('kasir@batterenko.com')">Kasir POS</button>
+                            <button type="button" class="demo-chip" onclick="fillDemo('budi@gmail.com')">Pelanggan</button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Form Registrasi -->
+                <form id="registerForm" class="auth-form" style="display:none;">
+                    <div class="form-group">
+                        <label for="regNama">Nama Lengkap</label>
+                        <div class="auth-input-wrap">
+                            <span class="auth-input-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <circle cx="12" cy="8" r="3.5"></circle>
+                                    <path d="M5 20c.7-4 3.2-6 7-6s6.3 2 7 6"></path>
+                                </svg>
+                            </span>
+                            <input type="text" id="regNama" class="form-control" required placeholder="Nama lengkap Anda">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="regEmail">Email</label>
+                        <div class="auth-input-wrap">
+                            <span class="auth-input-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
+                                    <path d="M4 7l8 6 8-6"></path>
+                                </svg>
+                            </span>
+                            <input type="email" id="regEmail" class="form-control" required placeholder="nama@email.com">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="regPassword">Password (Minimal 6 karakter)</label>
+                        <div class="auth-input-wrap">
+                            <span class="auth-input-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <rect x="5" y="10.5" width="14" height="10" rx="2.2"></rect>
+                                    <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"></path>
+                                </svg>
+                            </span>
+                            <input type="password" id="regPassword" class="form-control has-toggle" minlength="6" required placeholder="Buat password">
+                            <button type="button" class="auth-pw-toggle" aria-label="Tampilkan password" aria-pressed="false" onclick="togglePasswordVisibility('regPassword', this)">
+                                <svg class="icon-eye-off" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M3 3l18 18"></path>
+                                    <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path>
+                                    <path d="M9.9 5.2A9.9 9.9 0 0 1 12 5c5 0 9 3.8 10 7a11.3 11.3 0 0 1-3 4.4"></path>
+                                    <path d="M6.2 6.2A11.3 11.3 0 0 0 2 12c1 3.2 5 7 10 7a9.7 9.7 0 0 0 4.3-1"></path>
+                                </svg>
+                                <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true" style="display:none;">
+                                    <path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="regTelp">No. Telepon / WhatsApp</label>
+                        <div class="auth-input-wrap">
+                            <span class="auth-input-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M21 16.9v3a2 2 0 0 1-2.2 2A19.6 19.6 0 0 1 10.4 19a19.2 19.2 0 0 1-5.8-5.8A19.6 19.6 0 0 1 1.7 4.8 2 2 0 0 1 3.7 2.6h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L7.6 10.5a16 16 0 0 0 5.9 5.9l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.3 1.6z"></path>
+                                </svg>
+                            </span>
+                            <input type="text" id="regTelp" class="form-control" placeholder="0812xxxxxxxx">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="regAlamat">Alamat Utama (Opsional)</label>
+                        <div class="auth-input-wrap is-textarea">
+                            <span class="auth-input-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"></path>
+                                    <circle cx="12" cy="11" r="2.2"></circle>
+                                </svg>
+                            </span>
+                            <textarea id="regAlamat" class="form-control" rows="2" placeholder="Alamat pengiriman di Padang"></textarea>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btnRegSubmit" class="auth-submit-btn">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="9.5" cy="8" r="3.5"></circle>
+                            <path d="M3.5 19.5c.6-3.7 2.9-5.5 6-5.5s5.4 1.8 6 5.5"></path>
+                            <path d="M19 8v6M16 11h6"></path>
+                        </svg>
+                        <span>Daftar Sekarang</span>
+                    </button>
+                </form>
+
+                <footer class="auth-card-footer">© 2026 Batter & Co. Bakery & Patisserie</footer>
+            </div>
+        </section>
     </main>
 
-    <footer class="footer">© 2026 Batter & Co. Bakery & Patisserie</footer>
-
     <script src="assets/js/api.js"></script>
-    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/auth.js?v=20261213-role-navigation-4"></script>
     <script>
         function switchAuthTab(mode) {
             const isLogin = mode === 'login';
-            document.getElementById('tabLogin').classList.toggle('active', isLogin);
-            document.getElementById('tabRegister').classList.toggle('active', !isLogin);
+            const tabLogin = document.getElementById('tabLogin');
+            const tabRegister = document.getElementById('tabRegister');
+
+            tabLogin.classList.toggle('active', isLogin);
+            tabLogin.setAttribute('aria-selected', String(isLogin));
+            tabRegister.classList.toggle('active', !isLogin);
+            tabRegister.setAttribute('aria-selected', String(!isLogin));
+
             document.getElementById('loginForm').style.display = isLogin ? 'block' : 'none';
             document.getElementById('registerForm').style.display = isLogin ? 'none' : 'block';
         }
 
         function fillDemo(email) {
+            switchAuthTab('login');
             document.getElementById('loginEmail').value = email;
             document.getElementById('loginPassword').value = 'password123';
+        }
+
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.setAttribute('aria-pressed', String(show));
+            btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+            btn.querySelector('.icon-eye-off').style.display = show ? 'none' : 'block';
+            btn.querySelector('.icon-eye').style.display = show ? 'block' : 'none';
         }
 
         document.addEventListener('DOMContentLoaded', async () => {

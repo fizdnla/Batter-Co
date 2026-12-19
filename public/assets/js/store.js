@@ -9,6 +9,7 @@ const StoreApp = {
     selectedTipe: '',
     searchQuery: '',
     onlyWishlist: false,
+    bestSellerOnly: false,
 
     async init() {
         await Auth.init();
@@ -34,7 +35,7 @@ const StoreApp = {
         }
     },
 
-    // ================= HALAMAN KATALOG (index.html) =================
+    // ================= HALAMAN KATALOG (menu.html) =================
     async initCatalogPage() {
         await this.loadCategories();
 
@@ -82,19 +83,31 @@ const StoreApp = {
             const res = await apiRequest('/kategori/index.php');
             this.kategoriList = res.data || [];
 
-            let html = `<button class="pill-btn active" data-id="">Semua Menu</button>`;
+            let html = `
+                <button class="pill-btn active" data-id="">Semua Menu</button>
+                <button type="button" class="pill-btn" id="btnBestSeller" aria-pressed="false">Best Seller</button>
+            `;
             this.kategoriList.forEach((k) => {
                 html += `<button class="pill-btn" data-id="${k.id}">${escapeHtml(k.nama_kategori)}</button>`;
             });
             pillWrap.innerHTML = html;
 
-            pillWrap.querySelectorAll('.pill-btn').forEach((btn) => {
+            const categoryButtons = pillWrap.querySelectorAll('.pill-btn[data-id]');
+            categoryButtons.forEach((btn) => {
                 btn.addEventListener('click', () => {
-                    pillWrap.querySelectorAll('.pill-btn').forEach((b) => b.classList.remove('active'));
+                    categoryButtons.forEach((categoryButton) => categoryButton.classList.remove('active'));
                     btn.classList.add('active');
                     this.selectedKategori = btn.dataset.id;
                     this.loadProducts();
                 });
+            });
+
+            const bestSellerButton = document.getElementById('btnBestSeller');
+            bestSellerButton.addEventListener('click', () => {
+                this.bestSellerOnly = !this.bestSellerOnly;
+                bestSellerButton.classList.toggle('active', this.bestSellerOnly);
+                bestSellerButton.setAttribute('aria-pressed', String(this.bestSellerOnly));
+                this.loadProducts();
             });
         } catch (err) {
             showToast(err.message, 'error');
@@ -120,6 +133,7 @@ const StoreApp = {
             if (this.selectedKategori) params.set('kategori_id', this.selectedKategori);
             if (this.selectedTipe) params.set('tipe', this.selectedTipe);
             if (this.searchQuery) params.set('search', this.searchQuery);
+            if (this.bestSellerOnly) params.set('best_seller', '1');
 
             const res = await apiRequest(`/produk/index.php?${params.toString()}`);
             this.produkList = res.data || [];
@@ -139,7 +153,10 @@ const StoreApp = {
         }
 
         if (list.length === 0) {
-            grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Menu tidak ditemukan.</div>`;
+            const message = this.bestSellerOnly
+                ? 'Tidak ada menu best seller yang cocok dengan filter ini.'
+                : 'Menu tidak ditemukan.';
+            grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">${message}</div>`;
             return;
         }
 
@@ -148,12 +165,15 @@ const StoreApp = {
                 const isReady = p.tipe === 'ready_stock';
                 const habis = isReady && Number(p.stok_ready) <= 0;
                 const isWish = this.wishlistIds.has(Number(p.id));
+                const isLogoPlaceholder = !p.gambar_url;
                 const ratingLabel = Number(p.total_ulasan) > 0 ? `★ ${p.avg_rating} (${p.total_ulasan})` : 'Belum ada ulasan';
+                const bestSellerBadge = this.bestSellerOnly ? '<span class="best-seller-badge">Best Seller</span>' : '';
 
                 return `
                 <div class="product-card">
                     <div class="product-img-wrap">
-                        <img src="${getImageUrl(p.gambar_url)}" alt="${escapeHtml(p.nama_produk)}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'">
+                        <img class="${isLogoPlaceholder ? 'logo-placeholder' : ''}" src="${getImageUrl(p.gambar_url)}" alt="${escapeHtml(p.nama_produk)}" onerror="this.onerror=null;this.classList.add('logo-placeholder');this.src='${FALLBACK_IMG}'">
+                        ${bestSellerBadge}
                         <button class="wishlist-float ${isWish ? 'active' : ''}" onclick="StoreApp.toggleWishlist(${p.id})" title="Simpan ke Wishlist">♥</button>
                     </div>
                     <div class="product-body">
@@ -169,7 +189,7 @@ const StoreApp = {
                             <div class="price-stock-row">
                                 <span class="price-text">${formatRupiah(p.harga)}</span>
                                 <span class="stock-text">
-                                    ${isReady ? (habis ? 'Stok Habis' : `Stok: ${p.stok_ready}`) : 'Made to Order'}
+                                    ${isReady ? (habis ? 'Stok Habis' : '') : 'Made to Order'}
                                 </span>
                             </div>
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
@@ -247,6 +267,46 @@ const StoreApp = {
             const p = res.data;
             const isReady = p.tipe === 'ready_stock';
             const habis = isReady && Number(p.stok_ready) <= 0;
+            const galleryImages =
+                p.tipe === 'pre_order' && Array.isArray(p.gambar_galeri) && p.gambar_galeri.length > 0
+                    ? p.gambar_galeri
+                    : [{ gambar_url: p.gambar_url }];
+            const firstGalleryImage = galleryImages[0];
+            const galleryHtml = `
+                <div class="product-gallery" data-product-gallery>
+                    <img
+                        class="product-gallery-image ${firstGalleryImage.gambar_url ? '' : 'logo-placeholder'}"
+                        data-gallery-image
+                        src="${escapeHtml(getImageUrl(firstGalleryImage.gambar_url))}"
+                        alt="${escapeHtml(p.nama_produk)}"
+                        onerror="this.onerror=null;this.classList.add('logo-placeholder');this.src='${FALLBACK_IMG}'"
+                    >
+                    ${
+                        galleryImages.length > 1
+                            ? `
+                        <button type="button" class="product-gallery-control product-gallery-prev" data-gallery-prev aria-label="Gambar sebelumnya">‹</button>
+                        <button type="button" class="product-gallery-control product-gallery-next" data-gallery-next aria-label="Gambar berikutnya">›</button>
+                        <div class="product-gallery-footer">
+                            <div class="product-gallery-dots">
+                                ${galleryImages
+                                    .map(
+                                        (_, index) => `
+                                    <button
+                                        type="button"
+                                        class="product-gallery-dot ${index === 0 ? 'active' : ''}"
+                                        data-gallery-dot="${index}"
+                                        aria-label="Tampilkan gambar ${index + 1}"
+                                        aria-pressed="${index === 0 ? 'true' : 'false'}"
+                                    ></button>`
+                                    )
+                                    .join('')}
+                            </div>
+                            <span class="product-gallery-counter" data-gallery-counter>1 / ${galleryImages.length}</span>
+                        </div>`
+                            : ''
+                    }
+                </div>
+            `;
 
             const ulasanHtml =
                 p.ulasan && p.ulasan.length > 0
@@ -265,7 +325,7 @@ const StoreApp = {
                     : `<p style="font-size:0.88rem;color:var(--text-secondary);">Belum ada ulasan untuk produk ini.</p>`;
 
             body.innerHTML = `
-                <img src="${getImageUrl(p.gambar_url)}" alt="${escapeHtml(p.nama_produk)}" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-bottom:1rem;" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'">
+                ${galleryHtml}
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
                     <span class="category-tag">${escapeHtml(p.nama_kategori)}</span>
                     <span class="badge ${isReady ? 'badge-ready' : 'badge-po'}">${isReady ? 'Ready Stock' : 'Pre-Order'}</span>
@@ -274,7 +334,7 @@ const StoreApp = {
                 <p style="color:var(--text-secondary);font-size:0.92rem;margin-bottom:0.85rem;">${escapeHtml(p.deskripsi || '')}</p>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
                     <strong style="font-size:1.2rem;color:var(--accent);">${formatRupiah(p.harga)}</strong>
-                    <span>${isReady ? `Sisa Stok: ${p.stok_ready}` : 'Made to Order'}</span>
+                    <span>${isReady ? (habis ? 'Stok Habis' : '') : 'Made to Order'}</span>
                 </div>
                 <button class="btn btn-primary btn-block" ${habis ? 'disabled' : ''} onclick="StoreApp.addToCart(${p.id})">
                     ${habis ? 'Stok Habis' : '+ Tambah ke Keranjang'}
@@ -283,6 +343,33 @@ const StoreApp = {
                 <h4 style="margin-bottom:0.5rem;">Ulasan Pelanggan (${p.total_ulasan})</h4>
                 ${ulasanHtml}
             `;
+
+            if (galleryImages.length > 1) {
+                const gallery = body.querySelector('[data-product-gallery]');
+                const image = gallery.querySelector('[data-gallery-image]');
+                const dots = Array.from(gallery.querySelectorAll('[data-gallery-dot]'));
+                const counter = gallery.querySelector('[data-gallery-counter]');
+                let activeIndex = 0;
+
+                const showSlide = (index) => {
+                    activeIndex = (index + galleryImages.length) % galleryImages.length;
+                    const activeImage = galleryImages[activeIndex];
+                    image.src = getImageUrl(activeImage.gambar_url);
+                    image.classList.toggle('logo-placeholder', !activeImage.gambar_url);
+                    dots.forEach((dot, dotIndex) => {
+                        const isActive = dotIndex === activeIndex;
+                        dot.classList.toggle('active', isActive);
+                        dot.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                    });
+                    counter.textContent = `${activeIndex + 1} / ${galleryImages.length}`;
+                };
+
+                gallery.querySelector('[data-gallery-prev]').addEventListener('click', () => showSlide(activeIndex - 1));
+                gallery.querySelector('[data-gallery-next]').addEventListener('click', () => showSlide(activeIndex + 1));
+                dots.forEach((dot) => {
+                    dot.addEventListener('click', () => showSlide(Number(dot.dataset.galleryDot)));
+                });
+            }
         } catch (err) {
             body.innerHTML = `<p>${escapeHtml(err.message)}</p>`;
         }
@@ -302,23 +389,25 @@ const StoreApp = {
                     <div class="card empty-state" style="grid-column:1/-1;">
                         <h3>Keranjang Belanja Kosong</h3>
                         <p style="margin:0.5rem 0 1rem;">Yuk pilih roti, pastry, atau kue favoritmu terlebih dahulu.</p>
-                        <a href="${PUBLIC_BASE}/index.html" class="btn btn-primary">Lihat Katalog Menu</a>
+                        <a href="${PUBLIC_BASE}/menu.html" class="btn btn-primary">Lihat Katalog Menu</a>
                     </div>`;
                 return;
             }
 
             const itemsHtml = cart.items
                 .map(
-                    (item) => `
+                    (item) => {
+                    const isLogoPlaceholder = !item.gambar_url;
+                    return `
                 <div class="cart-item">
-                    <img src="${getImageUrl(item.gambar_url)}" alt="${escapeHtml(item.nama_produk)}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'">
+                    <img class="${isLogoPlaceholder ? 'logo-placeholder' : ''}" src="${getImageUrl(item.gambar_url)}" alt="${escapeHtml(item.nama_produk)}" onerror="this.onerror=null;this.classList.add('logo-placeholder');this.src='${FALLBACK_IMG}'">
                     <div style="flex:1;">
                         <div style="display:flex;justify-content:space-between;gap:0.5rem;">
                             <strong>${escapeHtml(item.nama_produk)}</strong>
                             <strong style="color:var(--accent);">${formatRupiah(item.subtotal)}</strong>
                         </div>
                         <small style="color:var(--text-secondary);">
-                            ${formatRupiah(item.harga)} / item • ${item.tipe === 'ready_stock' ? `Stok: ${item.stok_ready}` : 'Pre-Order'}
+                            ${formatRupiah(item.harga)} / item • ${item.tipe === 'ready_stock' ? 'Ready Stock' : 'Pre-Order'}
                         </small>
                         <div class="form-group" style="margin:0.55rem 0 0;">
                             <label for="cartNote${item.produk_id}" style="font-size:0.78rem;">Catatan khusus item</label>
@@ -340,7 +429,8 @@ const StoreApp = {
                             <button type="button" class="btn btn-secondary btn-sm" onclick="StoreApp.removeCartItem(${item.produk_id})">Hapus</button>
                         </div>
                     </div>
-                </div>`
+                </div>`;
+                    }
                 )
                 .join('');
 
@@ -499,7 +589,7 @@ const StoreApp = {
                     <div class="card empty-state">
                         <h3>Belum Ada Riwayat Pesanan</h3>
                         <p style="margin:0.5rem 0 1rem;">Pesanan online yang Anda buat akan muncul di sini.</p>
-                        <a href="${PUBLIC_BASE}/index.html" class="btn btn-primary">Mulai Belanja</a>
+                        <a href="${PUBLIC_BASE}/menu.html" class="btn btn-primary">Mulai Belanja</a>
                     </div>`;
                 return;
             }

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Kenali cerita dan semangat di balik Batter & Co.">
+    <title>About — Batter & Co.</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Great+Vibes&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261213-storefront-fonts-1">
+</head>
+<body class="font-theme">
+    <header class="navbar store-navbar">
+        <div class="navbar-inner">
+            <a href="index.html" class="store-wordmark" aria-label="Batter & Co. Beranda">
+                Batter <span>& Co.</span>
+            </a>
+            <nav class="store-navigation" aria-label="Navigasi utama">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="menu.html" class="nav-link">Menu</a>
+                <a href="about.html" class="nav-link active">About</a>
+                <a href="contact.html" class="nav-link">Contact</a>
+            </nav>
+            <div class="store-actions">
+                <a class="store-icon-link" href="menu.html#searchInput" aria-label="Search products">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+                </a>
+                <a class="store-icon-link" href="profil.html" aria-label="Profile">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"></circle><path d="M4.5 21c.7-4.1 3.2-6.2 7.5-6.2s6.8 2.1 7.5 6.2"></path></svg>
+                </a>
+                <a class="store-icon-link store-cart-link" href="keranjang.html" aria-label="Shopping cart">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.5L21 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
+                    <span id="navCartBadge" class="badge-count">0</span>
+                </a>
+                <div id="navAuthArea" class="nav-auth-area"></div>
+            </div>
+        </div>
+    </header>
+
+    <main class="about-page">
+        <section class="about-intro">
+            <span class="eyebrow">CERITA BATTER & CO.</span>
+            <h1>Sweet moments,<br><em>better together.</em></h1>
+            <p>Kami percaya bahwa sajian sederhana dapat membuat hari terasa lebih hangat—terutama saat dinikmati bersama orang tersayang.</p>
+            <img class="about-logo" src="assets/img/batter-co-logo.png" alt="Logo Batter & Co.">
+        </section>
+
+        <section class="about-story container">
+            <div class="about-story-title">
+                <span class="eyebrow">DARI DAPUR KAMI</span>
+                <h2>Rasa yang dibuat<br>dengan sepenuh hati.</h2>
+            </div>
+            <div class="about-story-copy">
+                <p>Batter & Co. adalah rumah bagi roti, pastry, dan kue yang diracik untuk menemani berbagai momen. Dari pagi yang sibuk hingga perayaan kecil bersama keluarga, selalu ada sesuatu yang manis untuk dibagikan.</p>
+                <p>Setiap sajian dibuat dengan perhatian pada bahan, rasa, dan detail. Kami terus menyempurnakan menu agar setiap kunjungan menghadirkan pengalaman yang terasa akrab sekaligus istimewa.</p>
+                <a href="menu.html" class="text-link">Jelajahi menu kami <span aria-hidden="true">→</span></a>
+            </div>
+        </section>
+
+        <section class="about-values">
+            <div class="section-heading">
+                <span class="eyebrow">YANG KAMI PERCAYA</span>
+                <h2>Kebaikan ada dalam detail.</h2>
+            </div>
+            <div class="value-grid">
+                <article class="value-card"><span>01</span><h3>Dibuat dengan perhatian</h3><p>Setiap sajian diracik dengan teliti, dari adonan hingga siap menemani harimu.</p></article>
+                <article class="value-card"><span>02</span><h3>Rasa untuk dibagikan</h3><p>Kami hadir untuk menambah hangat momen kecil maupun perayaan besar.</p></article>
+                <article class="value-card"><span>03</span><h3>Selalu berkembang</h3><p>Menu kami terus bertumbuh bersama rasa ingin tahu dan kecintaan pada baking.</p></article>
+            </div>
+        </section>
+    </main>
+
+    <footer class="store-footer">
+        <a href="index.html" class="footer-brand">Batter <span>& Co.</span></a>
+        <p>Sweet moments, better together.</p>
+        <nav aria-label="Navigasi footer"><a href="index.html">Home</a><a href="menu.html">Menu</a><a href="contact.html">Contact</a></nav>
+        <small>© 2026 Batter & Co. Bakery & Patisserie</small>
+    </footer>
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/auth.js?v=20261213-role-navigation-4"></script>
+    <script>document.addEventListener('DOMContentLoaded', () => Auth.init());</script>
+</body>
+</html>

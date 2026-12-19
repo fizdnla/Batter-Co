@@ -6,6 +6,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/auth_middleware.php';
+require_once __DIR__ . '/../../helpers/product_images.php';
 
 setApiHeaders('POST, OPTIONS');
 
@@ -31,10 +32,23 @@ if (!in_array($tipe, ['ready_stock', 'pre_order'], true)) {
     sendJson(false, 'Tipe produk harus ready_stock atau pre_order.', null, 400);
 }
 
-try {
-    $db = (new Database())->getConnection();
+$db = null;
+$storedImages = [];
+$removedImageUrls = [];
 
-    $stmtExisting = $db->prepare("SELECT gambar_url, stok_ready FROM produk WHERE id = :id AND deleted_at IS NULL LIMIT 1");
+try {
+    $uploads = normalizeProductImageUploads($_FILES['gambar'] ?? null);
+    if ($tipe === 'ready_stock' && count($uploads) > 1) {
+        throw new DomainException('Produk Ready Stock hanya dapat memiliki 1 gambar.');
+    }
+
+    $db = (new Database())->getConnection();
+    $stmtExisting = $db->prepare("
+        SELECT gambar_url, stok_ready, tipe
+        FROM produk
+        WHERE id = :id AND deleted_at IS NULL
+        LIMIT 1
+    ");
     $stmtExisting->execute(['id' => $id]);
     $existing = $stmtExisting->fetch();
 
@@ -42,38 +56,142 @@ try {
         sendJson(false, 'Produk tidak ditemukan.', null, 404);
     }
 
-    $gambarUrl = $existing['gambar_url'];
     $stokReady = $tipe === 'pre_order' ? 0 : (int) $existing['stok_ready'];
+    $deleteIds = $input['delete_gambar_ids'] ?? [];
+    if (!is_array($deleteIds)) {
+        throw new DomainException('Daftar gambar yang dihapus tidak valid.');
+    }
+    $deleteIds = array_values(array_unique(array_map('intval', $deleteIds)));
 
-    if (isset($_FILES['gambar']) && $_FILES['gambar']['error'] !== UPLOAD_ERR_NO_FILE) {
-        if ($_FILES['gambar']['error'] !== UPLOAD_ERR_OK) {
-            sendJson(false, 'Terjadi kesalahan saat mengunggah file gambar.', null, 400);
+    $db->beginTransaction();
+
+    $galleryRows = [];
+    if ($tipe === 'pre_order') {
+        if ($existing['tipe'] !== 'pre_order') {
+            if (!empty($existing['gambar_url']) && !isProductPlaceholderImage($existing['gambar_url'])) {
+                $stmtSeed = $db->prepare("
+                    INSERT INTO produk_gambar (produk_id, gambar_url, urutan)
+                    VALUES (:produk_id, :gambar_url, 0)
+                ");
+                $stmtSeed->execute([
+                    'produk_id' => $id,
+                    'gambar_url' => $existing['gambar_url'],
+                ]);
+            }
         }
 
-        $allowedExt = ['jpg', 'jpeg', 'png', 'webp'];
-        $ext = strtolower(pathinfo($_FILES['gambar']['name'], PATHINFO_EXTENSION));
+        $stmtGallery = $db->prepare("
+            SELECT id, gambar_url, urutan
+            FROM produk_gambar
+            WHERE produk_id = :produk_id
+            ORDER BY urutan ASC, id ASC
+        ");
+        $stmtGallery->execute(['produk_id' => $id]);
+        $galleryRows = $stmtGallery->fetchAll();
 
-        if (!in_array($ext, $allowedExt, true)) {
-            sendJson(false, 'Format gambar harus JPG, JPEG, PNG, atau WEBP.', null, 400);
+        if ($galleryRows === []
+            && !empty($existing['gambar_url'])
+            && !isProductPlaceholderImage($existing['gambar_url'])
+        ) {
+            $stmtSeed = $db->prepare("
+                INSERT INTO produk_gambar (produk_id, gambar_url, urutan)
+                VALUES (:produk_id, :gambar_url, 0)
+            ");
+            $stmtSeed->execute([
+                'produk_id' => $id,
+                'gambar_url' => $existing['gambar_url'],
+            ]);
+            $stmtGallery->execute(['produk_id' => $id]);
+            $galleryRows = $stmtGallery->fetchAll();
         }
 
-        if ($_FILES['gambar']['size'] > 2 * 1024 * 1024) {
-            sendJson(false, 'Ukuran gambar maksimal 2 MB.', null, 400);
+        $availableIds = array_map(static fn(array $image): int => (int) $image['id'], $galleryRows);
+        foreach ($deleteIds as $deleteId) {
+            if ($deleteId <= 0 || !in_array($deleteId, $availableIds, true)) {
+                throw new DomainException('Gambar yang akan dihapus tidak ditemukan pada produk ini.');
+            }
         }
 
-        $uploadDir = __DIR__ . '/../../public/assets/img/uploads/';
-        if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0755, true);
+        $remainingRows = array_values(array_filter(
+            $galleryRows,
+            static fn(array $image): bool => !in_array((int) $image['id'], $deleteIds, true)
+        ));
+        if (count($remainingRows) + count($uploads) > PRODUCT_GALLERY_MAX_IMAGES) {
+            throw new DomainException('Maksimal 5 gambar untuk produk Pre-Order.');
         }
 
-        $newFileName = 'prod_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-        $destination = $uploadDir . $newFileName;
-
-        if (!move_uploaded_file($_FILES['gambar']['tmp_name'], $destination)) {
-            sendJson(false, 'Gagal menyimpan file gambar ke server.', null, 500);
+        foreach ($galleryRows as $image) {
+            if (in_array((int) $image['id'], $deleteIds, true)) {
+                $removedImageUrls[] = $image['gambar_url'];
+            }
+        }
+        if ($deleteIds !== []) {
+            $stmtDeleteImages = $db->prepare("
+                DELETE FROM produk_gambar
+                WHERE produk_id = :produk_id AND id = :id
+            ");
+            foreach ($deleteIds as $deleteId) {
+                $stmtDeleteImages->execute([
+                    'produk_id' => $id,
+                    'id' => $deleteId,
+                ]);
+            }
         }
 
-        $gambarUrl = 'assets/img/uploads/' . $newFileName;
+        $storedImages = storeProductImageUploads($uploads);
+        $nextOrder = 0;
+        foreach ($remainingRows as $image) {
+            $nextOrder = max($nextOrder, (int) $image['urutan'] + 1);
+        }
+        $stmtAddImage = $db->prepare("
+            INSERT INTO produk_gambar (produk_id, gambar_url, urutan)
+            VALUES (:produk_id, :gambar_url, :urutan)
+        ");
+        foreach ($storedImages as $index => $image) {
+            $stmtAddImage->execute([
+                'produk_id' => $id,
+                'gambar_url' => $image['gambar_url'],
+                'urutan' => $nextOrder + $index,
+            ]);
+        }
+
+        $stmtGallery->execute(['produk_id' => $id]);
+        $galleryRows = $stmtGallery->fetchAll();
+        $stmtSetOrder = $db->prepare("
+            UPDATE produk_gambar
+            SET urutan = :urutan
+            WHERE id = :id AND produk_id = :produk_id
+        ");
+        foreach ($galleryRows as $index => $image) {
+            $stmtSetOrder->execute([
+                'urutan' => $index,
+                'id' => $image['id'],
+                'produk_id' => $id,
+            ]);
+        }
+
+        $allImagesRemoved = $galleryRows === [] && $deleteIds !== [] && $storedImages === [];
+        $gambarUrl = $galleryRows[0]['gambar_url']
+            ?? ($allImagesRemoved
+                ? 'assets/img/uploads/default-bakery.jpg'
+                : ($existing['gambar_url'] ?: 'assets/img/uploads/default-bakery.jpg'));
+    } else {
+        $stmtGallery = $db->prepare("
+            SELECT gambar_url
+            FROM produk_gambar
+            WHERE produk_id = :produk_id
+        ");
+        $stmtGallery->execute(['produk_id' => $id]);
+        $removedImageUrls = $stmtGallery->fetchAll(PDO::FETCH_COLUMN);
+        $gambarUrl = $existing['gambar_url'];
+
+        $storedImages = storeProductImageUploads($uploads);
+        if ($storedImages !== []) {
+            $gambarUrl = $storedImages[0]['gambar_url'];
+        }
+
+        $stmtDeleteGallery = $db->prepare("DELETE FROM produk_gambar WHERE produk_id = :produk_id");
+        $stmtDeleteGallery->execute(['produk_id' => $id]);
     }
 
     $stmtUpdate = $db->prepare("
@@ -99,10 +217,23 @@ try {
         'id'          => $id,
     ]);
 
+    $db->commit();
+    deleteUnusedProductImageFiles($db, array_merge($removedImageUrls, [$existing['gambar_url']]));
+
     sendJson(true, 'Data produk berhasil diperbarui.', [
         'id'         => $id,
         'gambar_url' => $gambarUrl,
     ]);
+} catch (DomainException $e) {
+    if ($db instanceof PDO && $db->inTransaction()) {
+        $db->rollBack();
+    }
+    deleteProductImageFiles(array_column($storedImages, 'gambar_url'));
+    sendJson(false, $e->getMessage(), null, 400);
 } catch (Throwable $e) {
+    if ($db instanceof PDO && $db->inTransaction()) {
+        $db->rollBack();
+    }
+    deleteProductImageFiles(array_column($storedImages, 'gambar_url'));
     sendJson(false, 'Gagal memperbarui produk: ' . $e->getMessage(), null, 500);
 }

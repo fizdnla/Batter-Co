@@ -4,32 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kategori & Produk — Batter & Co.</title>
-    <link rel="stylesheet" href="../assets/css/style.css?v=20261212-staffnav">
-    <link rel="stylesheet" href="../assets/css/admin.css">
+    <link rel="stylesheet" href="../assets/css/style.css?v=20261219-preorder-gallery-1">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=20261219-preorder-gallery-1">
 </head>
-<body>
-    <header class="navbar staff-navbar">
-        <div class="navbar-inner">
-            <a href="dashboard.html" class="brand">Batter <span>& Co.</span> <small style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">Admin</small></a>
-            <nav class="nav-links">
-                <div id="navAuthArea"></div>
-            </nav>
-        </div>
-    </header>
-
+<body class="admin-page">
+    <button type="button" class="admin-sidebar-toggle" id="adminSidebarToggle" aria-controls="adminSidebar" aria-expanded="true" aria-label="Buka menu Admin">☰ Menu</button>
+    <button type="button" class="admin-sidebar-backdrop" id="adminSidebarBackdrop" aria-label="Tutup menu Admin" hidden></button>
     <div class="admin-layout">
-        <aside class="admin-sidebar">
-            <div class="admin-sidebar-title">Menu Utama</div>
-            <a href="dashboard.html" class="admin-nav-item">Dashboard & Pesanan</a>
-            <a href="produk.html" class="admin-nav-item active">Kategori & Produk</a>
-            <a href="stok.html" class="admin-nav-item">Manajemen Stok</a>
-            <a href="laporan.html" class="admin-nav-item">Laporan Penjualan</a>
-            <a href="akun.html" class="admin-nav-item">Manajemen Akun</a>
-            <a href="struk.html" class="admin-nav-item">Riwayat & Cetak Struk</a>
-            <div class="admin-sidebar-title">Operasional</div>
-            <a href="../pos/kasir.html" class="admin-nav-item">Buka Kasir POS</a>
-            <a href="../pos/pesanan-online.html" class="admin-nav-item">Pesanan Online</a>
-        </aside>
+        <aside class="admin-sidebar" id="adminSidebar"></aside>
 
         <main class="admin-content">
             <div class="page-header">
@@ -130,7 +112,7 @@
                     </div>
                     <div class="form-group">
                         <label for="prodTipe">Tipe Ketersediaan</label>
-                        <select id="prodTipe" class="form-control" onchange="ProductAdmin.toggleInitialStockField()">
+                        <select id="prodTipe" class="form-control" onchange="ProductAdmin.onProductTypeChange()">
                             <option value="ready_stock">Ready Stock</option>
                             <option value="pre_order">Pre-Order</option>
                         </select>
@@ -148,8 +130,10 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="prodGambar">Foto Produk (JPG/PNG/WEBP, Maks 2MB)</label>
-                    <input type="file" id="prodGambar" class="form-control" accept=".jpg,.jpeg,.png,.webp">
+                    <label for="prodGambar">Foto Produk (JPG/JPEG/JFIF/PNG/WEBP, Maks 2MB)</label>
+                    <input type="file" id="prodGambar" class="form-control" accept=".jpg,.jpeg,.jfif,.png,.webp">
+                    <small id="prodGambarHelp" style="display:block;margin-top:0.4rem;color:var(--text-secondary);"></small>
+                    <div id="prodGalleryExisting" class="admin-product-gallery"></div>
                 </div>
 
                 <button type="submit" id="btnProdSubmit" class="btn btn-primary btn-block">Simpan Produk</button>
@@ -158,11 +142,13 @@
     </div>
 
     <script src="../assets/js/api.js"></script>
-    <script src="../assets/js/auth.js?v=20261212-staffnav"></script>
+    <script src="../assets/js/auth.js?v=20261213-role-navigation-4"></script>
     <script>
         const ProductAdmin = {
             categories: [],
             products: [],
+            galleryImages: [],
+            deletedGalleryImageIds: new Set(),
 
             async init() {
                 const user = await Auth.init({ requireRoles: 'admin' });
@@ -315,10 +301,67 @@
                 stockGroup.style.display = !isEdit && tipe === 'ready_stock' ? 'block' : 'none';
             },
 
-            openProductModal(produkId = null) {
+            onProductTypeChange() {
+                this.toggleInitialStockField();
+                this.renderProductImageManager();
+            },
+
+            renderProductImageManager() {
+                const isPreOrder = document.getElementById('prodTipe').value === 'pre_order';
+                const fileInput = document.getElementById('prodGambar');
+                const help = document.getElementById('prodGambarHelp');
+                const gallery = document.getElementById('prodGalleryExisting');
+                fileInput.multiple = isPreOrder;
+                help.textContent = isPreOrder
+                    ? 'Pilih hingga 5 gambar total (maks. 2 MB per gambar). Gambar baru akan ditambahkan ke galeri.'
+                    : 'Ready Stock hanya mendukung satu gambar (maks. 2 MB).';
+
+                const visibleImages = this.galleryImages.filter(
+                    (image) => image.id === null || !this.deletedGalleryImageIds.has(Number(image.id))
+                );
+                const imagesToShow = isPreOrder ? visibleImages : visibleImages.slice(0, 1);
+                if (imagesToShow.length === 0) {
+                    gallery.innerHTML = '';
+                    return;
+                }
+
+                gallery.innerHTML = `
+                    <div class="admin-product-gallery-grid">
+                        ${imagesToShow
+                            .map(
+                                (image) => `
+                                <div class="admin-product-gallery-item">
+                                    <img src="${escapeHtml(getImageUrl(image.gambar_url))}" alt="Gambar produk">
+                                    ${
+                                        isPreOrder && image.id !== null
+                                            ? `<button type="button" class="admin-product-gallery-remove" data-remove-gallery-image="${Number(image.id)}" aria-label="Hapus gambar">×</button>`
+                                            : ''
+                                    }
+                                </div>`
+                            )
+                            .join('')}
+                    </div>
+                    ${
+                        !isPreOrder && this.galleryImages.length > 1
+                            ? '<small>Hanya gambar utama yang dipertahankan jika tipe diubah menjadi Ready Stock.</small>'
+                            : ''
+                    }
+                `;
+
+                gallery.querySelectorAll('[data-remove-gallery-image]').forEach((button) => {
+                    button.addEventListener('click', () => {
+                        this.deletedGalleryImageIds.add(Number(button.dataset.removeGalleryImage));
+                        this.renderProductImageManager();
+                    });
+                });
+            },
+
+            async openProductModal(produkId = null) {
                 const modal = document.getElementById('productFormModal');
                 document.getElementById('productForm').reset();
                 document.getElementById('prodId').value = produkId || '';
+                this.galleryImages = [];
+                this.deletedGalleryImageIds = new Set();
 
                 if (produkId) {
                     const p = this.products.find((item) => Number(item.id) === Number(produkId));
@@ -329,13 +372,31 @@
                     document.getElementById('prodHarga').value = p.harga;
                     document.getElementById('prodTipe').value = p.tipe;
                     document.getElementById('prodDeskripsi').value = p.deskripsi || '';
+
+                    try {
+                        const res = await apiRequest(`/produk/detail.php?id=${produkId}`);
+                        const detail = res.data;
+                        const defaultImages = [
+                            'assets/img/uploads/default-bakery.jpg',
+                            'assets/img/uploads/default-bakery.svg',
+                        ];
+                        this.galleryImages =
+                            detail.gambar_galeri && detail.gambar_galeri.length > 0
+                                ? detail.gambar_galeri
+                                : detail.gambar_url && !defaultImages.includes(detail.gambar_url)
+                                  ? [{ id: null, gambar_url: detail.gambar_url }]
+                                  : [];
+                    } catch (err) {
+                        showToast(err.message, 'error');
+                        return;
+                    }
                 } else {
                     document.getElementById('prodModalTitle').textContent = 'Tambah Produk Baru';
                     document.getElementById('prodTipe').value = 'ready_stock';
                     document.getElementById('prodStokAwal').value = 10;
                 }
 
-                this.toggleInitialStockField();
+                this.onProductTypeChange();
                 modal.classList.add('open');
             },
 
@@ -360,8 +421,24 @@
                     }
 
                     const fileInput = document.getElementById('prodGambar');
-                    if (fileInput.files && fileInput.files[0]) {
-                        formData.append('gambar', fileInput.files[0]);
+                    const selectedImages = Array.from(fileInput.files || []);
+                    const isPreOrder = document.getElementById('prodTipe').value === 'pre_order';
+                    const existingImageCount = this.galleryImages.filter(
+                        (image) => image.id === null || !this.deletedGalleryImageIds.has(Number(image.id))
+                    ).length;
+
+                    if (!isPreOrder && selectedImages.length > 1) {
+                        throw new Error('Produk Ready Stock hanya dapat memiliki 1 gambar.');
+                    }
+                    if (isPreOrder && existingImageCount + selectedImages.length > 5) {
+                        throw new Error('Maksimal 5 gambar untuk produk Pre-Order.');
+                    }
+
+                    selectedImages.forEach((file) => formData.append('gambar[]', file));
+                    if (isPreOrder) {
+                        this.deletedGalleryImageIds.forEach((imageId) => {
+                            formData.append('delete_gambar_ids[]', String(imageId));
+                        });
                     }
 
                     const endpoint = id ? '/produk/update.php' : '/produk/store.php';

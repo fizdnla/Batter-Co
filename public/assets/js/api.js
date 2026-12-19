@@ -4,16 +4,7 @@ const APP_BASE = '/Batter-Co';
 const API_BASE = `${APP_BASE}/api`;
 const PUBLIC_BASE = `${APP_BASE}/public`;
 
-const FALLBACK_IMG =
-    "data:image/svg+xml;utf8," +
-    encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
-            <rect width="400" height="300" fill="#f2ece3"/>
-            <circle cx="200" cy="130" r="46" fill="#e6dcd1"/>
-            <text x="200" y="140" font-family="sans-serif" font-size="34" text-anchor="middle" fill="#c86d3b">🥐</text>
-            <text x="200" y="205" font-family="sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#6b584c">Batter &amp; Co.</text>
-        </svg>`
-    );
+const FALLBACK_IMG = `${PUBLIC_BASE}/assets/img/batter-co-logo.png`;
 
 async function apiRequest(endpoint, options = {}) {
     const url = endpoint.startsWith('http') ? endpoint : `${API_BASE}${endpoint}`;

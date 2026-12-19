@@ -3,63 +3,185 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Batter & Co. — Artisan Bakery & Coffee</title>
-    <link rel="stylesheet" href="assets/css/style.css">
+    <meta name="description" content="Batter & Co. — roti, pastry, dan kue yang dibuat dengan sepenuh hati.">
+    <title>Batter & Co. — Freshly Baked Every Morning</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Great+Vibes&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261219-home-1">
 </head>
-<body>
-    <header class="navbar">
+<body class="home-page font-theme">
+    <header class="navbar store-navbar">
         <div class="navbar-inner">
-            <a href="index.html" class="brand">Batter <span>& Co.</span></a>
-            <nav class="nav-links">
-                <a href="index.html" class="nav-link active">Katalog</a>
-                <div id="navAuthArea" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;"></div>
+            <a href="index.html" class="store-wordmark" aria-label="Batter & Co. Beranda">
+                Batter <span>& Co.</span>
+            </a>
+            <nav class="store-navigation" aria-label="Navigasi utama">
+                <a href="index.html" class="nav-link active">Home</a>
+                <a href="menu.html" class="nav-link">Menu</a>
+                <a href="about.html" class="nav-link">About</a>
+                <a href="contact.html" class="nav-link">Contact</a>
             </nav>
+            <div class="store-actions">
+                <a class="store-icon-link" href="menu.html#searchInput" aria-label="Search products">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+                </a>
+                <a class="store-icon-link" href="profil.html" aria-label="Profile">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"></circle><path d="M4.5 21c.7-4.1 3.2-6.2 7.5-6.2s6.8 2.1 7.5 6.2"></path></svg>
+                </a>
+                <a class="store-icon-link store-cart-link" href="keranjang.html" aria-label="Shopping cart">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.5L21 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
+                    <span id="navCartBadge" class="badge-count">0</span>
+                </a>
+                <div id="navAuthArea" class="nav-auth-area"></div>
+            </div>
         </div>
     </header>
 
-    <main class="container">
-        <section class="hero">
-            <div>
-                <h1>Freshly Baked Every Morning</h1>
-                <p>Nikmati pilihan croissant berlapis mentega Prancis, kue artisan, dessert lembut, hingga seduhan kopi spesial dari Batter & Co.</p>
+    <main>
+        <section class="home-hero">
+            <div class="home-hero-copy">
+                <h1>Freshly baked,<br><em>Every Morning</em></h1>
+                <p>Sweet moments, better together <span aria-hidden="true">♡</span></p>
+                <a href="menu.html" class="btn btn-primary home-hero-cta">Shop Now <span aria-hidden="true">↓</span></a>
             </div>
-            <a href="#katalogSection" class="btn btn-primary">Jelajahi Menu</a>
+            <a class="scroll-cue" href="#pilihan-menu" aria-label="Lihat pilihan menu">↓</a>
         </section>
 
-        <section id="katalogSection">
-            <div class="filter-bar">
-                <div class="category-pills" id="categoryPills"></div>
-
-                <div class="filter-controls">
-                    <button type="button" id="btnFilterWishlist" class="pill-btn" style="display:none;">♥ Wishlist Saya</button>
-                    <select id="tipeFilter" class="form-control" style="width:auto;">
-                        <option value="">Semua Ketersediaan</option>
-                        <option value="ready_stock">Ready Stock</option>
-                        <option value="pre_order">Pre-Order</option>
-                    </select>
-                    <input type="search" id="searchInput" class="form-control" style="width:220px;" placeholder="Cari menu...">
+        <section class="home-benefits" aria-label="Keunggulan Batter & Co.">
+            <div class="home-benefit-item">
+                <span class="benefit-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M12 3.5l1.7 4.8 4.8 1.7-4.8 1.7-1.7 4.8-1.7-4.8-4.8-1.7 4.8-1.7L12 3.5z"></path><path d="M18.5 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8z"></path></svg>
+                </span>
+                <div class="benefit-text">
+                    <strong>Fresh setiap hari</strong>
+                    <small>Dibuat dalam batch kecil</small>
                 </div>
             </div>
+            <div class="home-benefit-item">
+                <span class="benefit-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9.6A4.1 4.1 0 0 1 12 7.5a4.1 4.1 0 0 1 7 2.9C19 15.6 12 20 12 20z"></path></svg>
+                </span>
+                <div class="benefit-text">
+                    <strong>Bahan pilihan</strong>
+                    <small>Rasa istimewa di setiap gigitan</small>
+                </div>
+            </div>
+            <div class="home-benefit-item">
+                <span class="benefit-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="4" rx="1"></rect><path d="M5 12.5v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"></path><path d="M12 8.5v12"></path><path d="M12 8.5H8.8a2 2 0 1 1 0-4c2 0 3.2 4 3.2 4z"></path><path d="M12 8.5h3.2a2 2 0 1 0 0-4c-2 0-3.2 4-3.2 4z"></path></svg>
+                </span>
+                <div class="benefit-text">
+                    <strong>Manis untuk dibagi</strong>
+                    <small>Teman untuk setiap momen</small>
+                </div>
+            </div>
+        </section>
 
-            <div id="catalogGrid" class="product-grid"></div>
+        <section class="home-section" id="pilihan-menu">
+            <div class="section-heading">
+                <span class="eyebrow">DARI OVEN KAMI</span>
+                <h2>Temukan <em>favoritmu</em></h2>
+                <p>Jelajahi aneka sajian Batter & Co. dan pilih teman terbaik untuk harimu.</p>
+            </div>
+            <div class="category-cards">
+                <a href="menu.html" class="category-card">
+                    <img class="category-card-photo" src="assets/img/cat-roti.jpeg" alt="" loading="lazy" onerror="this.style.display='none'">
+                    <span class="category-card-icon" aria-hidden="true">
+                        <svg viewBox="0 0 64 44">
+                            <path d="M10 30c-3-4-2-10 3-14 5-4 12-7 19-7s14 3 19 7c5 4 6 10 3 14-3 3-8 4-12 2l-4-3h-12l-4 3c-4 2-9 1-12-2z"></path>
+                            <path d="M21 11c-2 6-2 13 1 20"></path>
+                            <path d="M43 11c2 6 2 13-1 20"></path>
+                            <path d="M32 9v20"></path>
+                        </svg>
+                    </span>
+                    <span class="category-card-copy">
+                        <small>RENDAH HATI, PENUH RASA</small>
+                        <strong>Roti & Pastry</strong>
+                        <span class="category-pill-link">Lihat Semua Menu <span aria-hidden="true">→</span></span>
+                    </span>
+                </a>
+
+                <a href="menu.html" class="category-card">
+                    <img class="category-card-photo" src="assets/img/cat-kue.jpeg" alt="" loading="lazy" onerror="this.style.display='none'">
+                    <span class="category-card-icon" aria-hidden="true">
+                        <svg viewBox="0 0 64 56">
+                            <path d="M12 28l24-12 16 12v18H12V28z"></path>
+                            <path d="M12 28h40"></path>
+                            <path d="M12 36h40"></path>
+                            <path d="M12 41h40"></path>
+                            <circle cx="34" cy="14" r="4"></circle>
+                            <path d="M34 10c1-3 3-4 5-4"></path>
+                        </svg>
+                    </span>
+                    <span class="category-card-copy">
+                        <small>UNTUK MOMEN SPESIAL</small>
+                        <strong>Kue & Dessert</strong>
+                        <span class="category-pill-link">Lihat Semua Menu <span aria-hidden="true">→</span></span>
+                    </span>
+                </a>
+
+                <a href="menu.html" class="category-card">
+                    <img class="category-card-photo" src="assets/img/cat-kopi.jpeg" alt="" loading="lazy" onerror="this.style.display='none'">
+                    <span class="category-card-icon" aria-hidden="true">
+                        <svg viewBox="0 0 64 56">
+                            <path d="M16 22h28v10a14 14 0 0 1-28 0V22z"></path>
+                            <path d="M44 25h4a5 5 0 0 1 0 10h-5"></path>
+                            <path d="M12 46h36"></path>
+                            <path d="M24 16c0-3 2-3 2-6"></path>
+                            <path d="M31 15c0-3 2-3 2-6"></path>
+                            <path d="M38 16c0-3 2-3 2-6"></path>
+                        </svg>
+                    </span>
+                    <span class="category-card-copy">
+                        <small>JEDA YANG MENENANGKAN</small>
+                        <strong>Kopi & Minuman</strong>
+                        <span class="category-pill-link">Lihat Semua Menu <span aria-hidden="true">→</span></span>
+                    </span>
+                </a>
+            </div>
+        </section>
+
+        <section class="home-story">
+            <div class="home-story-mark">
+                <img class="home-story-photo" src="assets/img/story-croissant.jpg" alt="" loading="lazy" onerror="this.style.display='none'">
+                <div class="home-story-mark-content">
+                    <span class="story-eyebrow">BAKERY & PASTRY</span>
+                    <strong>Made with<br><em>love & butter.</em></strong>
+                </div>
+            </div>
+            <div class="home-story-copy">
+                <span class="story-side-eyebrow">TENTANG KAMI</span>
+                <h2>Rasa hangat,<br><em>dibuat setiap hari.</em></h2>
+                <p>Batter & Co. percaya bahwa kebahagiaan bisa dimulai dari camilan kecil yang dibuat dengan cinta dan bahan terbaik.</p>
+                <a href="about.html" class="btn btn-primary story-cta-btn">Tentang Kami <span aria-hidden="true">→</span></a>
+            </div>
+        </section>
+
+        <section class="home-cta">
+            <div class="home-cta-divider" aria-hidden="true"></div>
+            <span class="eyebrow">HARI INI LEBIH MANIS</span>
+            <h2>Sudah <em>tahu mau</em> pesan apa?</h2>
+            <p>Temukan sajian favoritmu dan pesan dengan mudah.</p>
+            <a href="menu.html" class="btn btn-primary home-cta-btn">Pesan Sekarang <span aria-hidden="true">→</span></a>
         </section>
     </main>
 
-    <!-- Modal Detail Produk & Ulasan -->
-    <div id="productDetailModal" class="modal-backdrop" onclick="if(event.target===this) this.classList.remove('open')">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3>Detail Menu</h3>
-                <button type="button" class="modal-close" onclick="document.getElementById('productDetailModal').classList.remove('open')">×</button>
-            </div>
-            <div id="productModalBody"></div>
-        </div>
-    </div>
-
-    <footer class="footer">© 2026 Batter & Co. Bakery & Patisserie</footer>
+    <footer class="store-footer">
+        <a href="index.html" class="footer-brand">Batter <span>& Co.</span></a>
+        <p>Sweet moments, better together.</p>
+        <nav aria-label="Navigasi footer">
+            <a href="menu.html">Menu</a>
+            <span class="footer-sep" aria-hidden="true">|</span>
+            <a href="about.html">About</a>
+            <span class="footer-sep" aria-hidden="true">|</span>
+            <a href="contact.html">Contact</a>
+        </nav>
+        <small>© 2026 Batter & Co. Bakery & Patisserie</small>
+    </footer>
 
     <script src="assets/js/api.js"></script>
-    <script src="assets/js/auth.js"></script>
-    <script src="assets/js/store.js"></script>
+    <script src="assets/js/auth.js?v=20261213-role-navigation-4"></script>
+    <script>document.addEventListener('DOMContentLoaded', () => Auth.init());</script>
 </body>
 </html>

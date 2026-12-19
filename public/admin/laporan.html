@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Laporan Penjualan — Batter & Co.</title>
-    <link rel="stylesheet" href="../assets/css/style.css?v=20261212-staffnav">
-    <link rel="stylesheet" href="../assets/css/admin.css">
+    <link rel="stylesheet" href="../assets/css/style.css?v=20261213-role-navigation-7">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=20261213-role-navigation-6">
     <style>
         @media print {
-            .navbar, .admin-sidebar, .no-print {
+            .navbar, .admin-sidebar, .admin-sidebar-toggle, .admin-sidebar-backdrop, .no-print {
                 display: none !important;
             }
             .admin-layout {
@@ -20,29 +20,11 @@
         }
     </style>
 </head>
-<body>
-    <header class="navbar staff-navbar">
-        <div class="navbar-inner">
-            <a href="dashboard.html" class="brand">Batter <span>& Co.</span> <small style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">Admin</small></a>
-            <nav class="nav-links">
-                <div id="navAuthArea"></div>
-            </nav>
-        </div>
-    </header>
-
+<body class="admin-page">
+    <button type="button" class="admin-sidebar-toggle" id="adminSidebarToggle" aria-controls="adminSidebar" aria-expanded="true" aria-label="Buka menu Admin">☰ Menu</button>
+    <button type="button" class="admin-sidebar-backdrop" id="adminSidebarBackdrop" aria-label="Tutup menu Admin" hidden></button>
     <div class="admin-layout">
-        <aside class="admin-sidebar">
-            <div class="admin-sidebar-title">Menu Utama</div>
-            <a href="dashboard.html" class="admin-nav-item">Dashboard & Pesanan</a>
-            <a href="produk.html" class="admin-nav-item">Kategori & Produk</a>
-            <a href="stok.html" class="admin-nav-item">Manajemen Stok</a>
-            <a href="laporan.html" class="admin-nav-item active">Laporan Penjualan</a>
-            <a href="akun.html" class="admin-nav-item">Manajemen Akun</a>
-            <a href="struk.html" class="admin-nav-item">Riwayat & Cetak Struk</a>
-            <div class="admin-sidebar-title">Operasional</div>
-            <a href="../pos/kasir.html" class="admin-nav-item">Buka Kasir POS</a>
-            <a href="../pos/pesanan-online.html" class="admin-nav-item">Pesanan Online</a>
-        </aside>
+        <aside class="admin-sidebar" id="adminSidebar"></aside>
 
         <main class="admin-content">
             <div class="page-header">
@@ -159,7 +141,7 @@
     </div>
 
     <script src="../assets/js/api.js"></script>
-    <script src="../assets/js/auth.js?v=20261212-staffnav"></script>
+    <script src="../assets/js/auth.js?v=20261213-role-navigation-4"></script>
     <script>
         const ReportAdmin = {
             getTodayYMD() {

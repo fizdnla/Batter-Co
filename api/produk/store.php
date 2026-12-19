@@ -6,6 +6,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/auth_middleware.php';
+require_once __DIR__ . '/../../helpers/product_images.php';
 
 setApiHeaders('POST, OPTIONS');
 
@@ -31,43 +32,23 @@ if (!in_array($tipe, ['ready_stock', 'pre_order'], true)) {
     sendJson(false, 'Tipe produk harus ready_stock atau pre_order.', null, 400);
 }
 
-// Proses upload foto produk (opsional)
-$gambarUrl = 'assets/img/uploads/default-bakery.jpg';
-
-if (isset($_FILES['gambar']) && $_FILES['gambar']['error'] !== UPLOAD_ERR_NO_FILE) {
-    if ($_FILES['gambar']['error'] !== UPLOAD_ERR_OK) {
-        sendJson(false, 'Terjadi kesalahan saat mengunggah file gambar.', null, 400);
-    }
-
-    $allowedExt = ['jpg', 'jpeg', 'png', 'webp'];
-    $ext = strtolower(pathinfo($_FILES['gambar']['name'], PATHINFO_EXTENSION));
-
-    if (!in_array($ext, $allowedExt, true)) {
-        sendJson(false, 'Format gambar harus JPG, JPEG, PNG, atau WEBP.', null, 400);
-    }
-
-    if ($_FILES['gambar']['size'] > 2 * 1024 * 1024) {
-        sendJson(false, 'Ukuran gambar maksimal 2 MB.', null, 400);
-    }
-
-    $uploadDir = __DIR__ . '/../../public/assets/img/uploads/';
-    if (!is_dir($uploadDir)) {
-        mkdir($uploadDir, 0755, true);
-    }
-
-    $newFileName = 'prod_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-    $destination = $uploadDir . $newFileName;
-
-    if (!move_uploaded_file($_FILES['gambar']['tmp_name'], $destination)) {
-        sendJson(false, 'Gagal menyimpan file gambar ke server.', null, 500);
-    }
-
-    $gambarUrl = 'assets/img/uploads/' . $newFileName;
-}
-
-$db = (new Database())->getConnection();
-
+$db = null;
+$storedImages = [];
 try {
+    $uploads = normalizeProductImageUploads($_FILES['gambar'] ?? null);
+    $maxImages = $tipe === 'pre_order' ? PRODUCT_GALLERY_MAX_IMAGES : 1;
+    if (count($uploads) > $maxImages) {
+        throw new DomainException(
+            $tipe === 'pre_order'
+                ? 'Maksimal 5 gambar untuk produk Pre-Order.'
+                : 'Produk Ready Stock hanya dapat memiliki 1 gambar.'
+        );
+    }
+
+    $db = (new Database())->getConnection();
+    $storedImages = storeProductImageUploads($uploads);
+    $gambarUrl = $storedImages[0]['gambar_url'] ?? 'assets/img/uploads/default-bakery.jpg';
+
     $db->beginTransaction();
 
     $stmt = $db->prepare("
@@ -85,6 +66,20 @@ try {
     ]);
 
     $produkId = (int) $db->lastInsertId();
+
+    if ($tipe === 'pre_order') {
+        $stmtImage = $db->prepare("
+            INSERT INTO produk_gambar (produk_id, gambar_url, urutan)
+            VALUES (:produk_id, :gambar_url, :urutan)
+        ");
+        foreach ($storedImages as $index => $image) {
+            $stmtImage->execute([
+                'produk_id' => $produkId,
+                'gambar_url' => $image['gambar_url'],
+                'urutan' => $index,
+            ]);
+        }
+    }
 
     // Sinkronisasi log stok jika produk ready_stock memiliki stok awal > 0
     if ($tipe === 'ready_stock' && $stokReady > 0) {
@@ -105,9 +100,16 @@ try {
         'id'         => $produkId,
         'gambar_url' => $gambarUrl,
     ], 201);
-} catch (Throwable $e) {
-    if ($db->inTransaction()) {
+} catch (DomainException $e) {
+    if ($db instanceof PDO && $db->inTransaction()) {
         $db->rollBack();
     }
+    deleteProductImageFiles(array_column($storedImages, 'gambar_url'));
+    sendJson(false, $e->getMessage(), null, 400);
+} catch (Throwable $e) {
+    if ($db instanceof PDO && $db->inTransaction()) {
+        $db->rollBack();
+    }
+    deleteProductImageFiles(array_column($storedImages, 'gambar_url'));
     sendJson(false, 'Gagal menambahkan produk: ' . $e->getMessage(), null, 500);
 }

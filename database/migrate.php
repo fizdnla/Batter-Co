@@ -36,6 +36,36 @@ try {
     }
 
     $db->exec("
+        CREATE TABLE IF NOT EXISTS produk_gambar (
+            id INT PRIMARY KEY AUTO_INCREMENT,
+            produk_id INT NOT NULL,
+            gambar_url VARCHAR(255) NOT NULL,
+            urutan INT NOT NULL DEFAULT 0,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_produk_gambar_product_order (produk_id, urutan, id),
+            CONSTRAINT fk_produk_gambar_produk
+                FOREIGN KEY (produk_id) REFERENCES produk(id) ON DELETE CASCADE
+        )
+    ");
+    $db->exec("
+        INSERT INTO produk_gambar (produk_id, gambar_url, urutan)
+        SELECT p.id, p.gambar_url, 0
+        FROM produk p
+        WHERE p.tipe = 'pre_order'
+          AND p.gambar_url IS NOT NULL
+          AND p.gambar_url <> ''
+          AND p.gambar_url NOT IN (
+              'assets/img/uploads/default-bakery.jpg',
+              'assets/img/uploads/default-bakery.svg'
+          )
+          AND NOT EXISTS (
+              SELECT 1
+              FROM produk_gambar pg
+              WHERE pg.produk_id = p.id
+          )
+    ");
+
+    $db->exec("
         CREATE TABLE IF NOT EXISTS kasir_shift (
             id INT PRIMARY KEY AUTO_INCREMENT,
             karyawan_id INT NOT NULL,
@@ -71,7 +101,7 @@ try {
         ");
     }
 
-    echo "[BERHASIL] Migrasi keranjang, pembayaran, snapshot pesanan, dan shift kasir selesai.\n";
+    echo "[BERHASIL] Migrasi keranjang, pembayaran, galeri produk, snapshot pesanan, dan shift kasir selesai.\n";
 } catch (Throwable $e) {
     echo "[ERROR] Migrasi gagal: " . $e->getMessage() . "\n";
     exit(1);

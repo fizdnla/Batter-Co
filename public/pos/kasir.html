@@ -4,13 +4,450 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kasir POS — Batter & Co.</title>
-    <link rel="stylesheet" href="../assets/css/style.css?v=20261212-staffnav">
-    <link rel="stylesheet" href="../assets/css/pos.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css?v=20261213-role-navigation-7">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=20261213-role-navigation-6">
+    <link rel="stylesheet" href="../assets/css/pos.css?v=20261213-role-navigation-3">
+    <style>
+        body.pos-body {
+            background: #fbf9f6;
+            color: #362218;
+            font-family: 'Poppins', var(--font-body), sans-serif;
+            min-height: 100vh;
+        }
+
+        .pos-body .staff-navbar {
+            background: #ffffff;
+            border-bottom: 1px solid #ede5dc;
+            box-shadow: 0 2px 12px rgba(56, 37, 27, 0.03);
+        }
+
+        /* Layout 2 Kolom POS */
+        .pos-body .pos-wrapper {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 345px;
+            gap: 0;
+            align-items: stretch;
+            min-height: calc(100vh - 64px);
+            background: #fbf9f6;
+        }
+
+        /* Panel Kiri: Katalog */
+        .pos-body .pos-catalog {
+            min-width: 0;
+            padding: 1rem 1.2rem 1.5rem;
+            background: #fbf9f6;
+        }
+
+        .pos-body .pos-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem 0.9rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.95rem;
+        }
+
+        .pos-body #posCategoryPills {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.42rem;
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .pos-body #posCategoryPills .pill-btn,
+        .pos-body #posCategoryPills > button {
+            height: 33px;
+            padding: 0 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #e6dbd0;
+            border-radius: 999px;
+            background: #ffffff;
+            color: #3d2a1e;
+            font-family: inherit;
+            font-size: 0.76rem;
+            font-weight: 500;
+            white-space: nowrap;
+            cursor: pointer;
+            box-shadow: 0 1px 4px rgba(56, 37, 27, 0.025);
+            transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+        }
+
+        .pos-body #posCategoryPills .pill-btn:hover,
+        .pos-body #posCategoryPills > button:hover {
+            border-color: #b79479;
+            background: #faf4ed;
+        }
+
+        .pos-body #posCategoryPills .pill-btn.active,
+        .pos-body #posCategoryPills > button.active {
+            background: #4e3121;
+            border-color: #4e3121;
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(78, 49, 33, 0.22);
+        }
+
+        .pos-body #posSearchInput {
+            height: 34px;
+            width: 215px;
+            min-width: 165px;
+            padding: 0 0.95rem 0 2.2rem;
+            border: 1px solid #e5dad0;
+            border-radius: 999px;
+            background-color: #ffffff;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%238d7b6f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: left 0.8rem center;
+            background-size: 14px 14px;
+            color: #3a2419;
+            font-family: inherit;
+            font-size: 0.78rem;
+            outline: none;
+            box-shadow: 0 1px 4px rgba(56, 37, 27, 0.025);
+        }
+
+        .pos-body #posSearchInput::placeholder {
+            color: #9b897c;
+        }
+
+        .pos-body #posSearchInput:focus {
+            border-color: #9e7358;
+            box-shadow: 0 0 0 3px rgba(158, 115, 88, 0.14);
+        }
+
+        /* Grid 7 Kolom */
+        .pos-body #posProductGrid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 0.62rem;
+            align-items: stretch;
+        }
+
+        .pos-body #posProductGrid > .empty-state {
+            grid-column: 1 / -1;
+            background: #ffffff;
+            border: 1px solid #eee5dc;
+            border-radius: 14px;
+            padding: 2rem 1rem;
+            text-align: center;
+            color: #7c6b5f;
+        }
+
+        .pos-body #posProductGrid > :not(.empty-state) {
+            background: #ffffff;
+            border: 1px solid #ede5dc;
+            border-radius: 13px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(56, 37, 27, 0.04);
+            transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+        }
+
+        .pos-body #posProductGrid > :not(.empty-state):hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 18px rgba(56, 37, 27, 0.09);
+            border-color: #d7c5b3;
+        }
+
+        .pos-body #posProductGrid img {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+        }
+
+        .pos-body #posProductGrid img.logo-placeholder {
+            object-fit: contain;
+            background: #f5eee6;
+            padding: 0.45rem;
+        }
+
+        /* Panel Kanan: Sidebar Kasir */
+        .pos-body .pos-sidebar {
+            position: sticky;
+            top: 64px;
+            height: calc(100vh - 64px);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.68rem;
+            padding: 1rem 1.15rem 1.05rem;
+            background: #ffffff;
+            border-left: 1px solid #ede5dc;
+            box-shadow: -4px 0 20px rgba(56, 37, 27, 0.025);
+        }
+
+        .pos-body .pos-sidebar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .pos-body .pos-sidebar-header h3 {
+            margin: 0;
+            color: #362218;
+            font-size: 0.98rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .pos-body .pos-sidebar-header .btn-secondary {
+            padding: 0.3rem 0.72rem;
+            border-radius: 999px;
+            border: 1px solid #e6dbd0;
+            background: #ffffff;
+            color: #4b3629;
+            font-family: inherit;
+            font-size: 0.72rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .pos-body .pos-sidebar-header .btn-secondary:hover {
+            background: #f7f0e8;
+            border-color: #d6c3b0;
+        }
+
+        /* Kartu Shift */
+        .pos-body #posShiftPanel {
+            margin-bottom: 0 !important;
+            padding: 0.72rem 0.85rem !important;
+            border: 1px solid #eee5dc;
+            border-radius: 13px;
+            background: #fcfaf7;
+            box-shadow: none;
+            font-size: 0.77rem;
+            color: #4a372b;
+        }
+
+        .pos-body #posShiftPanel input.form-control {
+            height: 35px;
+            padding: 0.35rem 0.7rem;
+            border: 1px solid #e4d9ce;
+            border-radius: 9px;
+            background: #ffffff;
+            font-family: inherit;
+            font-size: 0.8rem;
+        }
+
+        .pos-body #posShiftPanel .btn {
+            border-radius: 999px;
+            font-family: inherit;
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 0.42rem 0.95rem;
+            white-space: nowrap;
+        }
+
+        .pos-body #posShiftPanel .btn-primary {
+            background: linear-gradient(180deg, #a7785c 0%, #8b5d42 100%);
+            border: none;
+            box-shadow: 0 4px 10px rgba(139, 93, 66, 0.22);
+        }
+
+        .pos-body #posShiftPanel .btn-danger {
+            background: #fdf0ee;
+            border: 1px solid #efc6c0;
+            color: #a6372c;
+        }
+
+        /* Daftar Item Dipilih */
+        .pos-body #posCartList {
+            flex: 1 1 90px;
+            min-height: 90px;
+            overflow-y: auto;
+            padding: 0.35rem 0;
+        }
+
+        /* Panel Checkout Bawah */
+        .pos-body .pos-checkout-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 0.58rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid #f0e8df;
+        }
+
+        .pos-body .pos-checkout-panel label {
+            display: block;
+            margin-bottom: 0.24rem;
+            color: #3c261b;
+            font-size: 0.75rem !important;
+            font-weight: 600;
+        }
+
+        .pos-body .pos-checkout-panel .form-control {
+            min-height: 35px;
+            padding: 0.38rem 0.72rem !important;
+            border: 1px solid #e6ddd4;
+            border-radius: 9px;
+            background: #ffffff;
+            color: #3a2419;
+            font-family: inherit;
+            font-size: 0.79rem !important;
+            outline: none;
+        }
+
+        .pos-body .pos-checkout-panel .form-control::placeholder {
+            color: #9a887c;
+        }
+
+        .pos-body .pos-checkout-panel .form-control:focus {
+            border-color: #9e7358;
+            box-shadow: 0 0 0 3px rgba(158, 115, 88, 0.14);
+        }
+
+        .pos-body .pos-member-results {
+            display: none;
+            position: absolute;
+            z-index: 30;
+            left: 0;
+            right: 0;
+            top: calc(100% + 4px);
+            max-height: 180px;
+            overflow-y: auto;
+            background: #ffffff;
+            border: 1px solid #e6ddd4;
+            border-radius: 10px;
+            box-shadow: 0 10px 26px rgba(56, 37, 27, 0.12);
+        }
+
+        .pos-body .payment-methods {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.42rem;
+            margin-top: 0.12rem;
+        }
+
+        .pos-body .pay-method-btn {
+            height: 32px;
+            border-radius: 999px;
+            border: 1px solid #e4d8cc;
+            background: #ffffff;
+            color: #4c372a;
+            font-family: inherit;
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+        }
+
+        .pos-body .pay-method-btn:hover {
+            background: #faf5ef;
+            border-color: #cfb9a5;
+        }
+
+        .pos-body .pay-method-btn.active {
+            background: #f7efe6;
+            border-color: #9e7358;
+            color: #3a2419;
+        }
+
+        .pos-body .pos-total-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 0.5rem;
+            margin-top: 0.1rem;
+            border-top: 1px solid #f0e8df;
+            color: #362218;
+            font-size: 0.94rem;
+            font-weight: 700;
+        }
+
+        .pos-body #posTotalText {
+            color: #362218 !important;
+            font-size: 1.05rem;
+        }
+
+        .pos-body #btnSubmitPos {
+            height: 42px;
+            border: none;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #aa7c5f 0%, #8e5f44 100%);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 600;
+            box-shadow: 0 6px 16px rgba(142, 95, 68, 0.24);
+            transition: filter 0.18s ease, transform 0.15s ease;
+        }
+
+        .pos-body #btnSubmitPos:hover:not(:disabled) {
+            filter: brightness(0.95);
+            transform: translateY(-1px);
+        }
+
+        .pos-body #btnSubmitPos:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        /* Modals */
+        .pos-body .modal-box {
+            border-radius: 20px;
+            border: 1px solid #eee5dc;
+            box-shadow: 0 22px 54px rgba(56, 37, 27, 0.16);
+        }
+
+        /* Responsive */
+        @media (max-width: 1240px) {
+            .pos-body #posProductGrid {
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .pos-body .pos-wrapper {
+                grid-template-columns: 1fr;
+            }
+
+            .pos-body #posProductGrid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+
+            .pos-body .pos-sidebar {
+                position: static;
+                height: auto;
+                overflow-y: visible;
+                border-left: none;
+                border-top: 1px solid #ede5dc;
+            }
+        }
+
+        @media (max-width: 680px) {
+            .pos-body #posProductGrid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+
+            .pos-body #posSearchInput {
+                width: 100%;
+                flex: 1 1 100%;
+            }
+        }
+
+        @media (max-width: 460px) {
+            .pos-body #posProductGrid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+    </style>
 </head>
-<body>
+<body class="staff-workspace admin-drawer-mode pos-body">
+    <button type="button" class="admin-sidebar-toggle" id="adminSidebarToggle" aria-controls="adminSidebar" aria-expanded="false" aria-label="Buka menu Admin" hidden>☰ Admin</button>
+    <button type="button" class="admin-sidebar-backdrop" id="adminSidebarBackdrop" aria-label="Tutup menu Admin" hidden></button>
+    <aside class="admin-sidebar" id="adminSidebar" hidden></aside>
     <header class="navbar staff-navbar">
         <div class="navbar-inner">
-            <a href="kasir.html" class="brand">Batter <span>& Co.</span> <small style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">POS Kasir</small></a>
+            <a href="kasir.html" class="brand">Batter <span>& Co.</span> <small style="font-size:0.8rem;font-weight:500;color:var(--text-secondary);">POS Kasir</small></a>
             <nav class="nav-links">
                 <div id="navAuthArea"></div>
             </nav>
@@ -20,9 +457,9 @@
     <div class="pos-wrapper">
         <!-- Panel Kiri: Katalog Cepat Kasir -->
         <section class="pos-catalog">
-            <div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+            <div class="pos-toolbar">
                 <div class="category-pills" id="posCategoryPills"></div>
-                <input type="search" id="posSearchInput" class="form-control" style="width:230px;" placeholder="Cari menu cepat...">
+                <input type="search" id="posSearchInput" class="form-control" placeholder="Cari menu cepat..." aria-label="Cari menu cepat">
             </div>
 
             <div id="posProductGrid" class="pos-grid"></div>
@@ -38,56 +475,45 @@
                 </div>
             </div>
 
-            <div id="posShiftPanel" class="card" style="margin-bottom:0.75rem;padding:0.75rem;">
+            <div id="posShiftPanel" class="card">
                 Memuat status shift kasir...
             </div>
             <div id="posCartList" class="pos-cart-list"></div>
 
             <div class="pos-checkout-panel">
                 <div class="form-group" style="margin-bottom:0;position:relative;">
-                    <label style="font-size:0.8rem;">Tautkan Akun Member (Opsional)</label>
-                    <input type="search" id="posMemberSearch" class="form-control" style="padding:0.45rem 0.65rem;font-size:0.85rem;" placeholder="Cari nama / email / telepon">
+                    <label for="posMemberSearch">Tautkan Akun Member (Opsional)</label>
+                    <input type="search" id="posMemberSearch" class="form-control" placeholder="Cari nama / email / telepon">
                     <input type="hidden" id="posMemberId">
-                    <div id="posMemberResults" style="display:none;position:absolute;z-index:20;left:0;right:0;top:58px;max-height:180px;overflow-y:auto;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow);"></div>
+                    <div id="posMemberResults" class="pos-member-results"></div>
                 </div>
                 <div class="form-group" style="margin-bottom:0;">
-                    <label style="font-size:0.8rem;">Metode Pembayaran</label>
+                    <label>Metode Pembayaran</label>
                     <div class="payment-methods">
                         <button type="button" class="pay-method-btn active" data-method="cash">CASH</button>
                         <button type="button" class="pay-method-btn" data-method="qris_toko">QRIS</button>
                         <button type="button" class="pay-method-btn" data-method="transfer">TRANSFER</button>
-                    </div>
-
-                    <!-- Modal Riwayat Transaksi Shift -->
-                    <div id="posHistoryModal" class="modal-backdrop" onclick="if(event.target===this) this.classList.remove('open')">
-                        <div class="modal-box" style="max-width:780px;">
-                            <div class="modal-header">
-                                <h3>Riwayat Transaksi Hari Ini</h3>
-                                <button type="button" class="modal-close" onclick="document.getElementById('posHistoryModal').classList.remove('open')">×</button>
-                            </div>
-                            <div id="posHistoryBody" style="max-height:430px;overflow-y:auto;">Memuat transaksi...</div>
-                        </div>
                     </div>
                 </div>
 
                 <div id="cashCalculatorBox">
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;align-items:center;">
                         <div>
-                            <label for="posCashReceived" style="font-size:0.78rem;font-weight:600;">Uang Diterima (Rp)</label>
-                            <input type="number" id="posCashReceived" class="form-control" style="padding:0.4rem 0.6rem;" min="0" step="1000" placeholder="0">
+                            <label for="posCashReceived">Uang Diterima (Rp)</label>
+                            <input type="number" id="posCashReceived" class="form-control" min="0" step="1000" placeholder="0">
                         </div>
                         <div style="text-align:right;">
-                            <small style="color:var(--text-secondary);display:block;">Kembalian</small>
-                            <strong id="posChangeText" style="font-size:1rem;">Rp 0</strong>
+                            <small style="color:var(--text-secondary);display:block;font-size:0.72rem;">Kembalian</small>
+                            <strong id="posChangeText" style="font-size:0.95rem;color:#362218;">Rp 0</strong>
                         </div>
                     </div>
                 </div>
 
-                <input type="text" id="posOrderNote" class="form-control" style="padding:0.45rem 0.65rem;font-size:0.85rem;" placeholder="Catatan pesanan / nama tamu (opsional)">
+                <input type="text" id="posOrderNote" class="form-control" placeholder="Catatan pesanan / nama tamu (opsional)">
 
                 <div class="pos-total-row">
                     <span>Total</span>
-                    <span id="posTotalText" style="color:var(--accent);">Rp 0</span>
+                    <span id="posTotalText">Rp 0</span>
                 </div>
 
                 <button type="button" id="btnSubmitPos" class="btn btn-primary btn-block" disabled onclick="PosApp.submitTransaction()">
@@ -95,6 +521,17 @@
                 </button>
             </div>
         </aside>
+    </div>
+
+    <!-- Modal Riwayat Transaksi Shift -->
+    <div id="posHistoryModal" class="modal-backdrop" onclick="if(event.target===this) this.classList.remove('open')">
+        <div class="modal-box" style="max-width:780px;">
+            <div class="modal-header">
+                <h3>Riwayat Transaksi Hari Ini</h3>
+                <button type="button" class="modal-close" onclick="document.getElementById('posHistoryModal').classList.remove('open')">×</button>
+            </div>
+            <div id="posHistoryBody" style="max-height:430px;overflow-y:auto;">Memuat transaksi...</div>
+        </div>
     </div>
 
     <!-- Modal Struk Pembayaran -->
@@ -113,7 +550,7 @@
     </div>
 
     <script src="../assets/js/api.js"></script>
-    <script src="../assets/js/auth.js?v=20261212-staffnav"></script>
+    <script src="../assets/js/auth.js?v=20261213-role-navigation-5"></script>
     <script src="../assets/js/pos.js?v=20261212-shift-admin-fix"></script>
 </body>
 </html>
